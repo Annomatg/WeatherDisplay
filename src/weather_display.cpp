@@ -166,7 +166,7 @@ void render(GFXcanvas16& canvas, const Reading& reading, int phase) {
   drawTemperature(canvas, reading.temperature);
 }
 
-bool update() {
+bool update(uint8_t slot) {
   Reading reading;
   if (!fetch(reading)) return false;
 
@@ -183,7 +183,7 @@ bool update() {
   Serial.printf("Animation GIF: %u bytes\n", (unsigned)gif.size());
 
   if (!device::connectPanel()) return false;
-  bool ok = gif_upload::upload(gif, 0);
+  bool ok = gif_upload::upload(gif, slot);
   Serial.println(ok ? "Animation ok" : "Animation failed");
   return ok;
 }

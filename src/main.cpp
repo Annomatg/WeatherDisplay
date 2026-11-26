@@ -6,14 +6,15 @@
 #include "secrets.h"
 #include "untis_client.h"
 #include "weather_display.h"
+#include "panel_commands.h"
 
 constexpr uint32_t WEATHER_INTERVAL_MS = 10UL * 60UL * 1000UL;
 constexpr uint32_t SCHOOL_INTERVAL_MS = 20UL * 60UL * 1000UL;
 constexpr uint32_t RETRY_INTERVAL_MS = 30UL * 1000UL;
 
-constexpr uint8_t SLOT_WEATHER = 0;
-constexpr uint8_t SLOT_RONJA = 1;
-constexpr uint8_t SLOT_MADITA = 2;
+constexpr uint8_t SLOT_WEATHER = 1;
+constexpr uint8_t SLOT_RONJA = 2;
+constexpr uint8_t SLOT_MADITA = 3;
 
 untis::Account ronja("ronja", RONJA_HOST, RONJA_SCHOOL, RONJA_USER, RONJA_SECRET);
 #ifdef MADITA_USER
@@ -21,7 +22,7 @@ untis::Account madita("madita", MADITA_HOST, MADITA_SCHOOL, MADITA_USER, MADITA_
 #endif
 
 bool runWeather() {
-  return weather::update();
+  return weather::update(SLOT_WEATHER);
 }
 
 bool runRonja() {
@@ -56,12 +57,28 @@ void syncTime() {
   Serial.println(untis::timeValid() ? "NTP ok" : "NTP Timeout");
 }
 
+#define CLEAR_PANEL_ON_BOOT 0   // nach einem Lauf wieder auf 0 setzen
+
 void setup() {
   Serial.begin(115200);
   delay(3000);
   device::connectWifi();
   syncTime();
   device::initBluetooth();
+
+  #if CLEAR_PANEL_ON_BOOT
+  Serial.println(panel::clearAll() ? "Panel cleared" : "Panel clear failed");
+  #endif
+
+  const uint8_t program[] = {
+    SLOT_WEATHER,
+    SLOT_RONJA,
+#ifdef MADITA_USER
+    SLOT_MADITA,
+#endif
+  };
+  Serial.println(panel::setProgramList(program, sizeof(program)) ? "programlist ok"
+                                                              : "programlist failed");
 }
 
 void loop() {

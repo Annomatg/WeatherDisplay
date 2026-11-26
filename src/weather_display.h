@@ -14,6 +14,6 @@ struct Reading {
 
 bool fetch(Reading& reading);
 void render(GFXcanvas16& canvas, const Reading& reading, int phase);
-bool update();
+bool update(uint8_t slot = 0);
 
 }
