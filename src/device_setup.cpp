@@ -16,10 +16,18 @@ constexpr size_t FRAME_BYTES = PANEL_WIDTH * PANEL_HEIGHT * 3;
 NimBLEClient* client = nullptr;
 NimBLERemoteCharacteristic* writeChar = nullptr;
 volatile int lastAck = -1;
+volatile uint8_t lastType = 0;
+
 GFXcanvas16 panelCanvas(PANEL_WIDTH, PANEL_HEIGHT);
 
 void onNotify(NimBLERemoteCharacteristic*, uint8_t* data, size_t len, bool) {
-  if (len == 5 && data[0] == 0x05) lastAck = data[4];
+  Serial.print("Notify: ");
+  for (size_t i = 0; i < len; i++) Serial.printf("%02X ", data[i]);
+  Serial.println();
+  if (len == 5 && data[0] == 0x05) {
+    lastType = data[2];
+    lastAck = data[4];
+  }
 }
 
 bool waitForAck(uint32_t timeoutMs) {
@@ -130,6 +138,24 @@ bool connectPanel() {
   sendSimple({0x05, 0x00, 0x04, 0x01, 0x01});
   Serial.println("Panel connected");
   return true;
+}
+
+bool writeRaw(const uint8_t* data, size_t len) {
+  if (!client || !client->isConnected() || !writeChar) return false;
+  return writeChunked(data, len);
+}
+
+void resetAck() {
+  lastAck = -1;
+}
+
+int waitAck(uint32_t timeoutMs) {
+  waitForAck(timeoutMs);
+  return lastAck;
+}
+
+uint8_t lastAckType() {
+  return lastType;
 }
 
 GFXcanvas16& canvas() {

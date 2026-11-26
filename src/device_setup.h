@@ -12,7 +12,12 @@ bool connectWifi(uint32_t timeoutMs = 20000);
 bool ensureWifi();
 void initBluetooth();
 bool connectPanel();
+
+bool writeRaw(const uint8_t* data, size_t len);
+void resetAck();
+int waitAck(uint32_t timeoutMs);
+uint8_t lastAckType();
+
 GFXcanvas16& canvas();
 bool showCanvas();
-
 }
