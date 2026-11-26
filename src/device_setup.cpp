@@ -52,21 +52,26 @@ bool connectWifi(uint32_t timeoutMs) {
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
   WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  WiFi.setTxPower(WIFI_POWER_8_5dBm);
 
-  uint32_t start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < timeoutMs) {
+  for (int attempt = 1; attempt <= 3; attempt++) {
+    WiFi.disconnect(true);
     delay(500);
-    Serial.printf("WiFi status %d\n", WiFi.status());
+    WiFi.mode(WIFI_STA);
+    WiFi.setTxPower(WIFI_POWER_8_5dBm);
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+    uint32_t start = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - start < timeoutMs / 3) {
+      delay(500);
+    }
+    Serial.printf("WiFi attempt %d, status %d\n", attempt, WiFi.status());
+    if (WiFi.status() == WL_CONNECTED) {
+      Serial.printf("WiFi connected, IP %s, RSSI %d\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
+      return true;
+    }
   }
-  bool ok = WiFi.status() == WL_CONNECTED;
-  if (ok) {
-    Serial.printf("WiFi connected, IP %s, RSSI %d\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
-  } else {
-    Serial.println("WiFi failed");
-  }
-  return ok;
+  Serial.println("WiFi failed");
+  return false;
 }
 
 bool ensureWifi() {
