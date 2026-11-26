@@ -1,0 +1,18 @@
+#pragma once
+
+#include <Arduino.h>
+#include <Adafruit_GFX.h>
+
+namespace device {
+
+constexpr int PANEL_WIDTH = 64;
+constexpr int PANEL_HEIGHT = 16;
+
+bool connectWifi(uint32_t timeoutMs = 20000);
+bool ensureWifi();
+void initBluetooth();
+bool connectPanel();
+GFXcanvas16& canvas();
+bool showCanvas();
+
+}
