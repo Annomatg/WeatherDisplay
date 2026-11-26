@@ -5,8 +5,9 @@
 
 namespace gif_upload {
 
-std::vector<uint8_t> buildTestGif(int width, int height);
+using Frame = std::vector<uint16_t>;
+
+std::vector<uint8_t> encode(const std::vector<Frame>& frames, int width, int height, uint16_t delayCs);
 bool upload(const std::vector<uint8_t>& gif, uint8_t slot = 0);
-bool runTest();
 
 }

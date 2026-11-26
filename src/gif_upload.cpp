@@ -68,60 +68,81 @@ void appendSubBlocks(std::vector<uint8_t>& out, const std::vector<uint8_t>& data
   out.push_back(0);
 }
 
-std::vector<uint8_t> encodeFrame(const std::vector<uint8_t>& indices) {
-  constexpr int CLEAR_CODE = 4;
-  constexpr int END_CODE = 5;
-  constexpr int CODE_BITS = 3;
+std::vector<uint8_t> encodeFrame(const std::vector<uint8_t>& indices, int minCodeSize) {
+  const int clearCode = 1 << minCodeSize;
+  const int endCode = clearCode + 1;
+  const int codeBits = minCodeSize + 1;
+  const int maxCodes = (1 << codeBits) - (endCode + 1);
 
   BitWriter writer;
   size_t i = 0;
   while (i < indices.size()) {
-    writer.write(CLEAR_CODE, CODE_BITS);
-    for (int k = 0; k < 2 && i < indices.size(); k++) {
-      writer.write(indices[i++], CODE_BITS);
+    writer.write(clearCode, codeBits);
+    for (int k = 0; k < maxCodes && i < indices.size(); k++) {
+      writer.write(indices[i++], codeBits);
     }
   }
-  writer.write(END_CODE, CODE_BITS);
+  writer.write(endCode, codeBits);
   writer.flush();
   return writer.bytes;
 }
 
 }
 
-std::vector<uint8_t> buildTestGif(int width, int height) {
+std::vector<uint8_t> encode(const std::vector<Frame>& frames, int width, int height, uint16_t delayCs) {
+  std::vector<uint16_t> palette;
+  std::vector<std::vector<uint8_t>> indexed;
+
+  for (const Frame& frame : frames) {
+    std::vector<uint8_t> indices(frame.size());
+    for (size_t i = 0; i < frame.size(); i++) {
+      size_t k = 0;
+      while (k < palette.size() && palette[k] != frame[i]) k++;
+      if (k == palette.size()) palette.push_back(frame[i]);
+      if (k >= 16) {
+        Serial.println("Too many colors for GIF palette");
+        return {};
+      }
+      indices[i] = k;
+    }
+    indexed.push_back(std::move(indices));
+  }
+
+  int minCodeSize = 2;
+  while ((1 << minCodeSize) < (int)palette.size()) minCodeSize++;
+
   std::vector<uint8_t> gif;
   const char header[] = "GIF89a";
   gif.insert(gif.end(), header, header + 6);
   put16(gif, width);
   put16(gif, height);
-  gif.push_back(0x91);
+  gif.push_back(0x80 | ((minCodeSize - 1) << 4) | (minCodeSize - 1));
   gif.push_back(0);
   gif.push_back(0);
 
-  const uint8_t palette[] = {0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 255, 255};
-  gif.insert(gif.end(), palette, palette + sizeof(palette));
+  for (int i = 0; i < (1 << minCodeSize); i++) {
+    if (i < (int)palette.size()) {
+      uint16_t c = palette[i];
+      gif.push_back(((c >> 11) & 0x1F) * 255 / 31);
+      gif.push_back(((c >> 5) & 0x3F) * 255 / 63);
+      gif.push_back((c & 0x1F) * 255 / 31);
+    } else {
+      gif.push_back(0);
+      gif.push_back(0);
+      gif.push_back(0);
+    }
+  }
 
   const uint8_t loopExtension[] = {0x21, 0xFF, 0x0B, 'N', 'E', 'T', 'S', 'C', 'A', 'P', 'E',
                                    '2', '.', '0', 0x03, 0x01, 0x00, 0x00, 0x00};
   gif.insert(gif.end(), loopExtension, loopExtension + sizeof(loopExtension));
 
-  for (int f = 0; f < FRAME_COUNT; f++) {
-    std::vector<uint8_t> indices(width * height, 0);
-    for (int y = 0; y < height; y++) {
-      for (int x = 0; x < width; x++) {
-        uint8_t color = 0;
-        if (y == 0 || y == height - 1) color = 2;
-        if (x >= f * 4 && x < f * 4 + 8 && y >= 3 && y < height - 3) color = 1;
-        if (x == 0 && y == 0) color = 3;
-        indices[y * width + x] = color;
-      }
-    }
-
+  for (const auto& indices : indexed) {
     gif.push_back(0x21);
     gif.push_back(0xF9);
     gif.push_back(0x04);
     gif.push_back(0x08);
-    put16(gif, FRAME_DELAY_CS);
+    put16(gif, delayCs);
     gif.push_back(0x00);
     gif.push_back(0x00);
 
@@ -132,8 +153,8 @@ std::vector<uint8_t> buildTestGif(int width, int height) {
     put16(gif, height);
     gif.push_back(0x00);
 
-    gif.push_back(2);
-    appendSubBlocks(gif, encodeFrame(indices));
+    gif.push_back(minCodeSize);
+    appendSubBlocks(gif, encodeFrame(indices, minCodeSize));
   }
   gif.push_back(0x3B);
   return gif;
@@ -175,15 +196,6 @@ bool upload(const std::vector<uint8_t>& gif, uint8_t slot) {
     window++;
   }
   return true;
-}
-
-bool runTest() {
-  if (!device::connectPanel()) return false;
-  std::vector<uint8_t> gif = buildTestGif(device::PANEL_WIDTH, device::PANEL_HEIGHT);
-  Serial.printf("Test GIF: %u bytes\n", (unsigned)gif.size());
-  bool ok = upload(gif, 0);
-  Serial.println(ok ? "GIF upload done" : "GIF upload failed");
-  return ok;
 }
 
 }
