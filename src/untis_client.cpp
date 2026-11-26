@@ -268,7 +268,12 @@ DayResult fetchDay(const Account& a, const tm& day, char* start, char* end) {
   filter["error"] = true;
 
   JsonDocument doc;
-  if (!rpc(a, "getTimetable2017", req, filter, doc)) return DayResult::Error;
+  if (!rpc(a, "getTimetable2017", req, filter, doc)) {
+    delay(1500);
+    doc.clear();
+    fillAuth(req["params"][0].as<JsonObject>(), a);   // neuer OTP und clientTime
+    if (!rpc(a, "getTimetable2017", req, filter, doc)) return DayResult::Error;
+  }
 
   start[0] = 0;
   end[0] = 0;

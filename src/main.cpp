@@ -42,7 +42,7 @@ struct Job {
 };
 
 Job jobs[] = {
-    //{"weather", WEATHER_INTERVAL_MS, 0, runWeather},
+    {"weather", WEATHER_INTERVAL_MS, 0, runWeather},
     {"ronja", SCHOOL_INTERVAL_MS, 0, runRonja},
 #ifdef MADITA_USER
     {"madita", SCHOOL_INTERVAL_MS, 0, runMadita},
