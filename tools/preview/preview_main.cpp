@@ -12,6 +12,7 @@
 #include "gif_encoder.h"
 #include "school_display.h"
 #include "weather_render.h"
+#include "transit_render.h"
 
 namespace {
 
@@ -61,6 +62,20 @@ void addSchool(std::vector<TestCase>& cases, const char* name, const untis::Scho
                    }});
 }
 
+void addTransit(std::vector<TestCase>& cases, const char* name, transit::Status status,
+                int hour, int minute, int delayMinutes, char badge = 'S',
+                uint16_t color = transit::COLOR_TRAIN) {
+  transit::Departure dep;
+  dep.status = status;
+  dep.plannedHour = hour;
+  dep.plannedMinute = minute;
+  dep.delayMinutes = delayMinutes;
+  cases.push_back({std::string("transit_") + name, transit::FRAMES, transit::FRAME_DELAY_CS,
+                   [dep, badge, color](GFXcanvas16& c, int phase) {
+                     transit::render(c, dep, badge, color, phase);
+                   }});
+}
+
 std::vector<TestCase> buildCases() {
   std::vector<TestCase> cases;
 
@@ -69,7 +84,7 @@ std::vector<TestCase> buildCases() {
   addWeather(cases, "fog_minus3", {-3.0f, 45, 23, 15}, {-5.8f, 45, 3, 0});
   addWeather(cases, "snow_minus12", {-12.3f, 73, 6, 45}, {-14.0f, 73, 10, 0});
   addWeather(cases, "thunder_18", {18.0f, 95, 15, 10}, {20.0f, 3, 19, 0});
-  
+
   addSchool(cases, "ronja_mon_0805", makeStart(true, true, "2026-11-30", "08:05", "13:25"), 'R',
             school::COLOR_RONJA);
   addSchool(cases, "ronja_tue_0755", makeStart(true, true, "2026-12-01", "07:55", "15:25"), 'R',
@@ -88,6 +103,17 @@ std::vector<TestCase> buildCases() {
   addSchool(cases, "digits_0890", makeStart(true, true, "2026-11-30", "08:90", "08:90"), 'M',
             school::COLOR_MADITA);
   addSchool(cases, "madita_free", makeStart(false, false, "", ""), 'M', school::COLOR_MADITA);
+
+  using transit::Status;
+  addTransit(cases, "s1_ontime", Status::OnTime, 8, 45, 0);
+  addTransit(cases, "s1_late_1", Status::Delayed, 8, 45, 1);
+  addTransit(cases, "s1_late_4", Status::Delayed, 8, 45, 4);
+  addTransit(cases, "s1_late_12", Status::Delayed, 8, 45, 12);
+  addTransit(cases, "s1_cancelled", Status::Cancelled, 8, 45, 0);
+  addTransit(cases, "s1_unknown", Status::Unknown, 8, 45, 0);
+  addTransit(cases, "s1_notfound", Status::NotFound, -1, -1, 0);
+  addTransit(cases, "s1_late_7_hour", Status::Delayed, 7, 7, 7);
+  addTransit(cases, "bus_unknown", Status::Unknown, 7, 37, 0, 'B', transit::rgb565(80, 140, 255));
 
   return cases;
 }

@@ -7,15 +7,19 @@
 #include "untis_client.h"
 #include "weather_display.h"
 #include "panel_commands.h"
+#include "transit_display.h"
+#include "transit_render.h"
 
 constexpr uint32_t WEATHER_INTERVAL_MS = 10UL * 60UL * 1000UL;
 constexpr uint32_t SCHOOL_INTERVAL_MS = 20UL * 60UL * 1000UL;
 constexpr uint32_t RETRY_INTERVAL_MS = 30UL * 1000UL;
+constexpr uint32_t TRANSIT_INTERVAL_MS = 2UL * 60UL * 1000UL;
 
 constexpr uint8_t SLOT_WEATHER = 1;
 constexpr uint8_t SLOT_RONJA = 2;
 constexpr uint8_t SLOT_MADITA = 3;
 constexpr uint8_t SLOT_FORECAST = 4;
+constexpr uint8_t SLOT_TRAIN = 5;
 
 untis::Account ronja("ronja", RONJA_HOST, RONJA_SCHOOL, RONJA_USER, RONJA_SECRET);
 #ifdef MADITA_USER
@@ -35,6 +39,11 @@ bool runMadita() {
   return school::update(madita, 'M', school::COLOR_MADITA, SLOT_MADITA);
 }
 #endif
+
+const transit::Trip TRAIN_TRIP = {TRANSIT_STOP_MUELHEIM_HBF, "S1", "Solingen", 8, 45,
+                                  'S', transit::COLOR_TRAIN, 7 * 60 + 30, 8 * 60 + 50};
+
+bool runTrain() { return transit::update(TRAIN_TRIP, SLOT_TRAIN); }
 
 struct Job {
   const char* name;

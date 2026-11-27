@@ -33,6 +33,7 @@ add_executable(preview
   preview_main.cpp
   ${FIRMWARE_SRC}/weather_render.cpp
   ${FIRMWARE_SRC}/school_render.cpp
+  ${FIRMWARE_SRC}/transit_render.cpp
   ${FIRMWARE_SRC}/gif_encoder.cpp
   ${FIRMWARE_SRC}/pixel_font.cpp
   "${GFX_DIR}/Adafruit_GFX.cpp"
