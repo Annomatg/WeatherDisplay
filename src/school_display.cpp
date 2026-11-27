@@ -35,7 +35,8 @@ bool update(untis::Account& account, char initial, uint16_t color, uint8_t slot)
   if (!untis::nextSchoolStart(account, info)) return false;
 
   if (sameAsLast(slot, info)) {
-    Serial.printf("[school] %s unchanged (%s %s)\n", account.name, info.date, info.start);
+        Serial.printf("[school] %s unchanged (%s %s-%s)\n", account.name, info.date,
+                  info.start, info.end);
     return true;
   }
 
@@ -53,8 +54,14 @@ bool update(untis::Account& account, char initial, uint16_t color, uint8_t slot)
 
   if (!device::connectPanel()) return false;
   bool ok = gif_upload::upload(gif, slot);
-  Serial.printf("[school] %s -> slot %u: %s %s %s\n", account.name, slot, info.date,
-                info.valid ? info.start : "free", ok ? "ok" : "FAILED");
+  if (info.valid) {
+    Serial.printf("[school] %s -> slot %u: %s %s-%s%s %s (%u bytes)\n", account.name, slot,
+                  info.date, info.start, info.end, info.isToday ? " (today)" : "",
+                  ok ? "ok" : "FAILED", (unsigned)gif.size());
+  } else {
+    Serial.printf("[school] %s -> slot %u: free %s (%u bytes)\n", account.name, slot,
+                  ok ? "ok" : "FAILED", (unsigned)gif.size());
+  }
   if (ok && slot < MAX_SLOTS) {
     lastSent[slot] = info;
     haveLast[slot] = true;
