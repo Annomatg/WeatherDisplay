@@ -89,11 +89,18 @@ bool ensureWifi() {
 }
 
 void initBluetooth() {
+#ifdef NO_PANEL
+  Serial.println("NO_PANEL: BLE disabled");
+  return;
+#endif
   NimBLEDevice::init("");
   NimBLEDevice::setMTU(512);
 }
 
 bool connectPanel() {
+#ifdef NO_PANEL
+  return true;
+#endif
   if (client && client->isConnected() && writeChar) return true;
 
   NimBLEScan* scan = NimBLEDevice::getScan();
@@ -141,6 +148,12 @@ bool connectPanel() {
 }
 
 bool writeRaw(const uint8_t* data, size_t len) {
+#ifdef NO_PANEL
+  Serial.printf("[NO_PANEL] would send %u bytes\n", (unsigned)len);
+  lastAck = 3;
+  lastType = 3;
+  return true;
+#endif
   if (!client || !client->isConnected() || !writeChar) return false;
   return writeChunked(data, len);
 }
