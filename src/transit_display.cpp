@@ -72,7 +72,7 @@ bool update(const Trip& trip, uint8_t slot) {
   std::vector<gif_upload::Frame> frames;
   GFXcanvas16& canvas = device::canvas();
   for (int phase = 0; phase < FRAMES; phase++) {
-    render(canvas, dep, trip.badgeLetter, trip.badgeColor, phase);
+    render(canvas, dep, trip.badgeLabel, trip.badgeColor, phase);
     const uint16_t* pixels = canvas.getBuffer();
     frames.emplace_back(pixels, pixels + device::PANEL_WIDTH * device::PANEL_HEIGHT);
   }
