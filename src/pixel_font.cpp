@@ -106,4 +106,43 @@ void drawLetterC(GFXcanvas16& c, int x, int y, uint16_t color) {
   c.fillRect(x, y + 1, 2, 8, color);
 }
 
+void drawLetterK(GFXcanvas16& c, int x, int y, uint16_t color) {
+  c.fillRect(x, y, 2, 10, color);
+  c.fillRect(x + 4, y, 2, 2, color);
+  c.fillRect(x + 3, y + 2, 2, 2, color);
+  c.fillRect(x + 2, y + 4, 2, 2, color);
+  c.fillRect(x + 3, y + 6, 2, 2, color);
+  c.fillRect(x + 4, y + 8, 2, 2, color);
+}
+
+void drawLetterX(GFXcanvas16& c, int x, int y, uint16_t color) {
+  c.fillRect(x, y, 2, 2, color);
+  c.fillRect(x + 4, y, 2, 2, color);
+  c.fillRect(x + 1, y + 2, 2, 2, color);
+  c.fillRect(x + 3, y + 2, 2, 2, color);
+  c.fillRect(x + 2, y + 4, 2, 2, color);
+  c.fillRect(x + 1, y + 6, 2, 2, color);
+  c.fillRect(x + 3, y + 6, 2, 2, color);
+  c.fillRect(x, y + 8, 2, 2, color);
+  c.fillRect(x + 4, y + 8, 2, 2, color);
+}
+
+void drawQuestionMark(GFXcanvas16& c, int x, int y, uint16_t color) {
+  c.fillRect(x + 1, y, 4, 2, color);
+  c.fillRect(x, y + 1, 2, 2, color);
+  c.fillRect(x + 4, y + 1, 2, 3, color);
+  c.fillRect(x + 2, y + 4, 3, 2, color);
+  c.fillRect(x + 2, y + 6, 2, 2, color);
+  c.fillRect(x + 2, y + 8, 2, 2, color);
+}
+
+void drawPlus(GFXcanvas16& c, int x, int y, uint16_t color) {
+  c.fillRect(x, y + 4, 6, 2, color);
+  c.fillRect(x + 2, y + 2, 2, 6, color);
+}
+
+void drawDash(GFXcanvas16& c, int x, int y, uint16_t color) {
+  c.fillRect(x, y + 4, 6, 2, color);
+}
+
 }

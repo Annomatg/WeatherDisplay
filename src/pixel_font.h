@@ -22,5 +22,9 @@ void drawDigit(GFXcanvas16& c, int x, int y, char digit, uint16_t color);
 void drawColon(GFXcanvas16& c, int x, int y, uint16_t color);
 void drawDegree(GFXcanvas16& c, int x, int y, uint16_t color);  // 3x3 ring
 void drawLetterC(GFXcanvas16& c, int x, int y, uint16_t color);  // 6x10, same style as digits
-
+void drawLetterK(GFXcanvas16& c, int x, int y, uint16_t color);       // 6x10
+void drawLetterX(GFXcanvas16& c, int x, int y, uint16_t color);       // 6x10
+void drawQuestionMark(GFXcanvas16& c, int x, int y, uint16_t color);  // 6x10
+void drawPlus(GFXcanvas16& c, int x, int y, uint16_t color);          // 6x10
+void drawDash(GFXcanvas16& c, int x, int y, uint16_t color);          // 6x10
 }

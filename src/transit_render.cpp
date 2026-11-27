@@ -12,6 +12,7 @@ constexpr int CONTENT_X = 18;
 constexpr int CONTENT_WIDTH = 46;
 constexpr int LABEL_Y = 0;
 constexpr int STATUS_Y = 6;
+constexpr int GLYPH_ADVANCE = pixel_font::DIGIT_ADVANCE;  // 7
 
 void drawBadge(GFXcanvas16& c, char letter, uint16_t color) {
   c.fillRoundRect(0, 0, 16, 16, 3, color);
@@ -28,24 +29,15 @@ void drawPlannedTime(GFXcanvas16& c, const Departure& dep, uint16_t color) {
   pixel_font::drawSmallText(c, x, LABEL_Y, text, color);
 }
 
-void drawBigText(GFXcanvas16& c, const char* text, uint16_t color) {
-  c.setTextWrap(false);
-  c.setTextColor(color);
-  c.setTextSize(1);
-  int width = 0;
-  for (const char* p = text; *p; p++) width += 12;
-  int x = CONTENT_X + (CONTENT_WIDTH - width) / 2;
-  c.setTextSize(2);
-  for (const char* p = text; *p; p++) {
-    c.setCursor(x, 1 + STATUS_Y - 1);
-    c.print(*p);
-    x += 12;
-  }
+int centeredX(int glyphCount) {
+  int width = glyphCount * GLYPH_ADVANCE - 1;
+  return CONTENT_X + (CONTENT_WIDTH - width) / 2;
 }
 
-void drawPlus(GFXcanvas16& c, int x, int y, uint16_t color) {
-  c.fillRect(x, y + 4, 6, 2, color);
-  c.fillRect(x + 2, y + 2, 2, 6, color);
+void drawOk(GFXcanvas16& c, uint16_t color) {
+  int x = centeredX(2);
+  pixel_font::drawDigit(c, x, STATUS_Y, '0', color);  // 'O' has the same segments as '0'
+  pixel_font::drawLetterK(c, x + GLYPH_ADVANCE, STATUS_Y, color);
 }
 
 void drawDelay(GFXcanvas16& c, int minutes, uint16_t color) {
@@ -53,12 +45,10 @@ void drawDelay(GFXcanvas16& c, int minutes, uint16_t color) {
   snprintf(digits, sizeof(digits), "%d", minutes > 99 ? 99 : minutes);
   int count = 0;
   while (digits[count]) count++;
-  int width = 6 + 2 + count * pixel_font::DIGIT_ADVANCE - 1;
-  int x = CONTENT_X + (CONTENT_WIDTH - width) / 2;
-  drawPlus(c, x, STATUS_Y, color);
-  x += 8;
+  int x = centeredX(count + 1);
+  pixel_font::drawPlus(c, x, STATUS_Y, color);
   for (int i = 0; i < count; i++) {
-    pixel_font::drawDigit(c, x + i * pixel_font::DIGIT_ADVANCE, STATUS_Y, digits[i], color);
+    pixel_font::drawDigit(c, x + (i + 1) * GLYPH_ADVANCE, STATUS_Y, digits[i], color);
   }
 }
 
@@ -72,7 +62,7 @@ void render(GFXcanvas16& canvas, const Departure& dep, char badgeLetter, uint16_
   switch (dep.status) {
     case Status::OnTime:
       drawPlannedTime(canvas, dep, COLOR_OK);
-      drawBigText(canvas, "OK", COLOR_OK);
+      drawOk(canvas, COLOR_OK);
       break;
     case Status::Delayed:
       drawPlannedTime(canvas, dep, COLOR_LATE);
@@ -80,14 +70,14 @@ void render(GFXcanvas16& canvas, const Departure& dep, char badgeLetter, uint16_
       break;
     case Status::Cancelled:
       drawPlannedTime(canvas, dep, COLOR_BAD);
-      if (phase % 2 == 0) drawBigText(canvas, "X", COLOR_BAD);
+      if (phase % 2 == 0) pixel_font::drawLetterX(canvas, centeredX(1), STATUS_Y, COLOR_BAD);
       break;
     case Status::Unknown:
       drawPlannedTime(canvas, dep, COLOR_UNKNOWN);
-      drawBigText(canvas, "?", COLOR_UNKNOWN);
+      pixel_font::drawQuestionMark(canvas, centeredX(1), STATUS_Y, COLOR_UNKNOWN);
       break;
     case Status::NotFound:
-      drawBigText(canvas, "--", COLOR_UNKNOWN);
+      pixel_font::drawDash(canvas, centeredX(1), STATUS_Y, COLOR_UNKNOWN);
       break;
   }
 }
