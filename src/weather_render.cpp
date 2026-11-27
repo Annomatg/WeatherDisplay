@@ -87,8 +87,8 @@ void drawIcon(GFXcanvas16& c, int code, int x, int y, int phase) {
   }
 }
 
-// Draws a temperature with the 6x10 digits and returns the drawn width.
-int drawTemperature(GFXcanvas16& c, int x, int y, float temperature, uint16_t color) {
+// Draws a temperature with unit, right-aligned so that it ends at rightEdge (exclusive).
+void drawTemperature(GFXcanvas16& c, int rightEdge, int y, float temperature, uint16_t color) {
   float rounded = roundf(temperature * 10.0f) / 10.0f + 0.0f;
   char text[12];
   if (fabsf(rounded) < 10.0f) {
@@ -97,7 +97,12 @@ int drawTemperature(GFXcanvas16& c, int x, int y, float temperature, uint16_t co
     snprintf(text, sizeof(text), "%d", (int)lroundf(rounded));
   }
 
-  int cursor = x;
+  int advance = 0;
+  for (const char* p = text; *p; p++) {
+    advance += (*p == '-') ? 5 : (*p == '.') ? 3 : pixel_font::DIGIT_ADVANCE;
+  }
+
+  int cursor = rightEdge - (advance + 11);
   for (const char* p = text; *p; p++) {
     if (*p == '-') {
       c.fillRect(cursor, y + 4, 4, 2, color);
@@ -110,23 +115,17 @@ int drawTemperature(GFXcanvas16& c, int x, int y, float temperature, uint16_t co
       cursor += pixel_font::DIGIT_ADVANCE;
     }
   }
+
   int unitX = cursor + 1;
   pixel_font::drawDegree(c, unitX, y, color);
   pixel_font::drawLetterC(c, unitX + 4, y, color);
-  return unitX + 4 + pixel_font::DIGIT_WIDTH - x;
 }
 
 void drawInfo(GFXcanvas16& c, const Conditions& conditions, Page page) {
   const bool forecast = (page == Page::Forecast);
-  drawTemperature(c, 18, 0, conditions.temperature, forecast ? COLOR_FORECAST : COLOR_TEXT);
+  const int right = c.width();
 
-  int x = 18;
-  if (forecast) {
-    char label[8];
-    snprintf(label, sizeof(label), "+%dH", FORECAST_HOURS);
-    pixel_font::drawSmallText(c, x, 11, label, COLOR_FORECAST);
-    x += pixel_font::smallTextWidth(label) + 4;
-  }
+  drawTemperature(c, right, 0, conditions.temperature, forecast ? COLOR_FORECAST : COLOR_TEXT);
 
   char timeText[8];
   if (conditions.hour >= 0 && conditions.minute >= 0) {
@@ -134,7 +133,15 @@ void drawInfo(GFXcanvas16& c, const Conditions& conditions, Page page) {
   } else {
     snprintf(timeText, sizeof(timeText), "--:--");
   }
-  pixel_font::drawSmallText(c, x, 11, timeText, COLOR_FOG);
+  const int timeX = right - pixel_font::smallTextWidth(timeText);
+
+  if (forecast) {
+    char label[8];
+    snprintf(label, sizeof(label), "+%dH", FORECAST_HOURS);
+    const int labelX = timeX - 4 - pixel_font::smallTextWidth(label);
+    pixel_font::drawSmallText(c, labelX, 11, label, COLOR_FORECAST);
+  }
+  pixel_font::drawSmallText(c, timeX, 11, timeText, COLOR_FOG);
 }
 
 }  // namespace
