@@ -28,8 +28,9 @@ int weekdayIndex(const char* date) {
 struct TimeLayout {
   const char* hour;  // hour digits without leading zero
   int hourDigits;
-  int width;
-  int x;             // left edge, centered in the content area
+  int hourX;         // right-aligned to the colon
+  int colonX;        // fixed, centered in the content area
+  int minuteX;       // left-aligned behind the colon
 };
 
 int digitsWidth(int count) {
@@ -41,8 +42,9 @@ TimeLayout layoutTime(const char* hhmm) {
   l.hour = (hhmm[0] == '0') ? hhmm + 1 : hhmm;  // 07:55 -> 7:55
   l.hourDigits = 0;
   while (l.hour[l.hourDigits] && l.hour[l.hourDigits] != ':') l.hourDigits++;
-  l.width = digitsWidth(l.hourDigits) + pixel_font::COLON_WIDTH + digitsWidth(2);
-  l.x = CONTENT_X + (CONTENT_WIDTH - l.width) / 2;
+  l.colonX = CONTENT_X + (CONTENT_WIDTH - pixel_font::COLON_WIDTH) / 2;
+  l.hourX = l.colonX - digitsWidth(l.hourDigits);
+  l.minuteX = l.colonX + pixel_font::COLON_WIDTH;
   return l;
 }
 
@@ -56,23 +58,23 @@ void drawBadge(GFXcanvas16& c, char letter, uint16_t color) {
 
 void drawTime(GFXcanvas16& c, const char* hhmm, const TimeLayout& l, bool colonOn,
               uint16_t color) {
-  int x = l.x;
-  for (int i = 0; i < l.hourDigits; i++, x += pixel_font::DIGIT_ADVANCE) {
-    pixel_font::drawDigit(c, x, TIME_Y, l.hour[i], color);
+  for (int i = 0; i < l.hourDigits; i++) {
+    pixel_font::drawDigit(c, l.hourX + i * pixel_font::DIGIT_ADVANCE, TIME_Y, l.hour[i], color);
   }
-  x -= 1;  // last digit has no trailing gap
-  if (colonOn) pixel_font::drawColon(c, x, TIME_Y, color);
-  x += pixel_font::COLON_WIDTH;
-  pixel_font::drawDigit(c, x, TIME_Y, hhmm[3], color);
-  pixel_font::drawDigit(c, x + pixel_font::DIGIT_ADVANCE, TIME_Y, hhmm[4], color);
+  if (colonOn) pixel_font::drawColon(c, l.colonX, TIME_Y, color);
+  pixel_font::drawDigit(c, l.minuteX, TIME_Y, hhmm[3], color);
+  pixel_font::drawDigit(c, l.minuteX + pixel_font::DIGIT_ADVANCE, TIME_Y, hhmm[4], color);
 }
 
-void drawWeekday(GFXcanvas16& c, const char* date, const TimeLayout& l, uint16_t color) {
+// Centered in the content area, independent of the time, so the label never jumps.
+void drawLabel(GFXcanvas16& c, const char* text, uint16_t color) {
+  int x = CONTENT_X + (CONTENT_WIDTH - pixel_font::smallTextWidth(text)) / 2;
+  pixel_font::drawSmallText(c, x, WEEKDAY_Y, text, color);
+}
+
+void drawWeekday(GFXcanvas16& c, const char* date, uint16_t color) {
   int idx = weekdayIndex(date);
-  if (idx < 0) return;
-  const char* name = WEEKDAY_SHORT[idx];
-  int x = l.x + (l.width - pixel_font::smallTextWidth(name)) / 2;
-  pixel_font::drawSmallText(c, x, WEEKDAY_Y, name, color);
+  if (idx >= 0) drawLabel(c, WEEKDAY_SHORT[idx], color);
 }
 
 void drawFree(GFXcanvas16& c, uint16_t color) {
@@ -97,9 +99,17 @@ void render(GFXcanvas16& canvas, const untis::SchoolStart& info, char initial, u
     drawFree(canvas, color);
     return;
   }
-  const TimeLayout layout = layoutTime(info.start);
-  drawWeekday(canvas, info.date, layout, color);
-  drawTime(canvas, info.start, layout, (phase % FRAMES) < FRAMES / 2, color);
+
+  const bool showEnd = info.end[0] != 0 && (phase % FRAMES) >= PHASE_FRAMES;
+  const char* time = showEnd ? info.end : info.start;
+  const TimeLayout layout = layoutTime(time);
+
+  if (showEnd) {
+    drawLabel(canvas, "BIS", color);
+  } else {
+    drawWeekday(canvas, info.date, color);
+  }
+  drawTime(canvas, time, layout, (phase % 2) == 0, color);
 }
 
 }  // namespace school

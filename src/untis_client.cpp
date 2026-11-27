@@ -283,7 +283,11 @@ DayResult fetchDay(const Account& a, const tm& day, char* start, char* end) {
     JsonArray flags = per["is"].as<JsonArray>();
     for (JsonVariant s : flags) {
       const char* v = s.as<const char*>();
-      if (v && strcmp(v, "CANCELLED") == 0) cancelled = true;
+      if (!v) continue;
+      if (strcmp(v, "REGULAR") != 0) {
+        Serial.printf("[untis] %s %s: %s\n", a.name, per["startDateTime"] | "?", v);
+      }
+      if (strstr(v, "CANCEL") != nullptr) cancelled = true;
     }
     if (cancelled) continue;
 
