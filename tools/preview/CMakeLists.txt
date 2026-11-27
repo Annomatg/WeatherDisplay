@@ -4,28 +4,41 @@ project(WeatherPreview CXX C)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-include(FetchContent)
-# SOURCE_SUBDIR points to a non-existing folder so CMake only downloads the repo.
-FetchContent_Declare(
-  adafruit_gfx
-  GIT_REPOSITORY https://github.com/adafruit/Adafruit-GFX-Library.git
-  GIT_TAG master
-  SOURCE_SUBDIR none
-)
-FetchContent_MakeAvailable(adafruit_gfx)
+set(FIRMWARE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
+set(FIRMWARE_SRC ${FIRMWARE_ROOT}/src)
 
-set(FIRMWARE_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+# Prefer the Adafruit GFX copy PlatformIO already downloaded for the firmware build.
+set(GFX_PIO_DIR "${FIRMWARE_ROOT}/.pio/libdeps/esp32-c3-devkitm-1/Adafruit GFX Library/src")
+
+if(EXISTS "${GFX_PIO_DIR}/Adafruit_GFX.cpp")
+  set(GFX_DIR "${GFX_PIO_DIR}")
+else()
+  include(FetchContent)
+  FetchContent_Declare(
+    adafruit_gfx
+    GIT_REPOSITORY https://github.com/adafruit/Adafruit-GFX-Library.git
+    GIT_TAG master
+    SOURCE_SUBDIR none
+  )
+  FetchContent_MakeAvailable(adafruit_gfx)
+  set(GFX_DIR "${adafruit_gfx_SOURCE_DIR}")
+endif()
+
+if(NOT EXISTS "${GFX_DIR}/Adafruit_GFX.cpp")
+  message(FATAL_ERROR "Adafruit_GFX.cpp not found in: ${GFX_DIR}")
+endif()
+message(STATUS "Using Adafruit GFX from: ${GFX_DIR}")
 
 add_executable(preview
   preview_main.cpp
   ${FIRMWARE_SRC}/weather_render.cpp
   ${FIRMWARE_SRC}/gif_encoder.cpp
-  ${adafruit_gfx_SOURCE_DIR}/Adafruit_GFX.cpp
+  "${GFX_DIR}/Adafruit_GFX.cpp"
 )
 
 target_include_directories(preview PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/shim
-  ${adafruit_gfx_SOURCE_DIR}
+  "${GFX_DIR}"
   ${FIRMWARE_SRC}
 )
 
