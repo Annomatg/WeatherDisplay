@@ -289,9 +289,10 @@ DayResult fetchDay(const Account& a, const tm& day, char* start, char* end) {
   end[0] = 0;
   JsonArray periods = doc["result"]["timetable"]["periods"].as<JsonArray>();
   for (JsonObject per : periods) {
-    Serial.printf("[untis] %s period %s -> %s is=%s\n", a.name,
-                  per["startDateTime"] | "?", per["endDateTime"] | "?",
-                  per["is"].as<String>().c_str());
+    // LOG entries
+    // Serial.printf("[untis] %s period %s -> %s is=%s\n", a.name,
+    //               per["startDateTime"] | "?", per["endDateTime"] | "?",
+    //               per["is"].as<String>().c_str());
 
     bool cancelled = false;
     JsonArray flags = per["is"].as<JsonArray>();
