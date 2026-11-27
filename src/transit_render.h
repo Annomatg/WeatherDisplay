@@ -20,7 +20,7 @@ constexpr uint16_t COLOR_BAD = rgb565(255, 40, 40);
 constexpr uint16_t COLOR_UNKNOWN = rgb565(120, 120, 120);
 
 // Draws badge, planned time and status (OK / +N / X / ?). Hardware-free.
-void render(GFXcanvas16& canvas, const Departure& dep, char badgeLetter, uint16_t badgeColor,
-            int phase);
+void render(GFXcanvas16& canvas, const Departure& dep, const char* badgeLabel,
+            uint16_t badgeColor, int phase);
 
 }  // namespace transit

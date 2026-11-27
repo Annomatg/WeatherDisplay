@@ -12,7 +12,7 @@ struct Trip {
   const char* directionPart;
   int hour;
   int minute;
-  char badgeLetter;
+  const char* badgeLabel;
   uint16_t badgeColor;
   int windowStartMinute;  // minutes since midnight, only fetch inside the window
   int windowEndMinute;

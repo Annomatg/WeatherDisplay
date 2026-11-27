@@ -1,6 +1,7 @@
 #include "transit_render.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "pixel_font.h"
 
@@ -14,12 +15,21 @@ constexpr int LABEL_Y = 0;
 constexpr int STATUS_Y = 6;
 constexpr int GLYPH_ADVANCE = pixel_font::DIGIT_ADVANCE;  // 7
 
-void drawBadge(GFXcanvas16& c, char letter, uint16_t color) {
-  c.fillRoundRect(0, 0, 16, 16, 3, color);
+void drawBadge(GFXcanvas16& c, const char* label, uint16_t color) {
+  const int length = (int)strlen(label);
+  const int width = length >= 3 ? 17 : 16;
+  c.fillRoundRect(0, 0, width, 16, 3, color);
   c.setTextColor(0);
-  c.setTextSize(2);
-  c.setCursor(3, 1);
-  c.print(letter);
+  c.setTextWrap(false);
+  if (length <= 1) {
+    c.setTextSize(2);
+    c.setCursor(3, 1);
+  } else {
+    c.setTextSize(1);
+    const int textWidth = length * 6 - 1;  // last column of a glyph is empty
+    c.setCursor((width - textWidth) / 2, 4);
+  }
+  c.print(label);
 }
 
 void drawPlannedTime(GFXcanvas16& c, const Departure& dep, uint16_t color) {
@@ -54,10 +64,10 @@ void drawDelay(GFXcanvas16& c, int minutes, uint16_t color) {
 
 }  // namespace
 
-void render(GFXcanvas16& canvas, const Departure& dep, char badgeLetter, uint16_t badgeColor,
-            int phase) {
+void render(GFXcanvas16& canvas, const Departure& dep, const char* badgeLabel,
+            uint16_t badgeColor, int phase) {
   canvas.fillScreen(0);
-  drawBadge(canvas, badgeLetter, badgeColor);
+  drawBadge(canvas, badgeLabel, badgeColor);
 
   switch (dep.status) {
     case Status::OnTime:

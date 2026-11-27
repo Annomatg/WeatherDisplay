@@ -63,7 +63,7 @@ void addSchool(std::vector<TestCase>& cases, const char* name, const untis::Scho
 }
 
 void addTransit(std::vector<TestCase>& cases, const char* name, transit::Status status,
-                int hour, int minute, int delayMinutes, char badge = 'S',
+                int hour, int minute, int delayMinutes, const char* badge = "S1",
                 uint16_t color = transit::COLOR_TRAIN) {
   transit::Departure dep;
   dep.status = status;
@@ -113,7 +113,7 @@ std::vector<TestCase> buildCases() {
   addTransit(cases, "s1_unknown", Status::Unknown, 8, 45, 0);
   addTransit(cases, "s1_notfound", Status::NotFound, -1, -1, 0);
   addTransit(cases, "s1_late_7_hour", Status::Delayed, 7, 7, 7);
-  addTransit(cases, "bus_unknown", Status::Unknown, 7, 37, 0, 'B', transit::rgb565(80, 140, 255));
+  addTransit(cases, "bus_unknown", Status::Unknown, 7, 37, 0, "131", transit::rgb565(80, 140, 255));
 
   return cases;
 }
