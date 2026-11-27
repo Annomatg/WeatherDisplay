@@ -32,6 +32,7 @@ message(STATUS "Using Adafruit GFX from: ${GFX_DIR}")
 add_executable(preview
   preview_main.cpp
   ${FIRMWARE_SRC}/weather_render.cpp
+  ${FIRMWARE_SRC}/school_render.cpp
   ${FIRMWARE_SRC}/gif_encoder.cpp
   "${GFX_DIR}/Adafruit_GFX.cpp"
 )

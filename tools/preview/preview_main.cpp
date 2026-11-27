@@ -1,13 +1,16 @@
 #include <Arduino.h>
 #include <Adafruit_GFX.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <string>
 #include <vector>
 
 #include "gif_encoder.h"
+#include "school_display.h"
 #include "weather_render.h"
 
 namespace {
@@ -18,18 +21,56 @@ constexpr int SCALE = 4;
 constexpr int GAP = 2;
 
 struct TestCase {
-  const char* name;
-  weather::Reading reading;
+  std::string name;
+  int frames;
+  uint16_t delayCs;
+  std::function<void(GFXcanvas16&, int)> render;
 };
 
-const TestCase TEST_CASES[] = {
-    {"clear_21_5", {21.5f, 0}},
-    {"partly_9_4", {9.4f, 2}},
-    {"fog_minus3", {-3.0f, 45}},
-    {"rain_7", {7.0f, 61}},
-    {"snow_minus12", {-12.3f, 73}},
-    {"thunder_18", {18.0f, 95}},
-};
+untis::SchoolStart makeStart(bool valid, bool isToday, const char* date, const char* start) {
+  untis::SchoolStart s;
+  s.valid = valid;
+  s.isToday = isToday;
+  snprintf(s.date, sizeof(s.date), "%s", date);
+  snprintf(s.start, sizeof(s.start), "%s", start);
+  return s;
+}
+
+void addWeather(std::vector<TestCase>& cases, const char* name, float temperature, int code) {
+  weather::Reading reading{temperature, code};
+  cases.push_back({std::string("weather_") + name, weather::ANIMATION_FRAMES,
+                   weather::FRAME_DELAY_CS,
+                   [reading](GFXcanvas16& c, int phase) { weather::render(c, reading, phase); }});
+}
+
+void addSchool(std::vector<TestCase>& cases, const char* name, const untis::SchoolStart& info,
+               char initial, uint16_t color) {
+  cases.push_back({std::string("school_") + name, school::FRAMES, school::FRAME_DELAY_CS,
+                   [info, initial, color](GFXcanvas16& c, int phase) {
+                     school::render(c, info, initial, color, phase);
+                   }});
+}
+
+std::vector<TestCase> buildCases() {
+  std::vector<TestCase> cases;
+
+  addWeather(cases, "clear_21_5", 21.5f, 0);
+  addWeather(cases, "partly_9_4", 9.4f, 2);
+  addWeather(cases, "fog_minus3", -3.0f, 45);
+  addWeather(cases, "rain_7", 7.0f, 61);
+  addWeather(cases, "snow_minus12", -12.3f, 73);
+  addWeather(cases, "thunder_18", 18.0f, 95);
+
+  addSchool(cases, "ronja_today_0755", makeStart(true, true, "2026-11-27", "07:55"), 'R',
+            school::COLOR_RONJA);
+  addSchool(cases, "ronja_today_1030", makeStart(true, true, "2026-11-27", "10:30"), 'R',
+            school::COLOR_RONJA);
+  addSchool(cases, "madita_next_day_0805", makeStart(true, false, "2026-11-30", "08:05"), 'M',
+            school::COLOR_MADITA);
+  addSchool(cases, "madita_free", makeStart(false, false, "", ""), 'M', school::COLOR_MADITA);
+
+  return cases;
+}
 
 struct Rgb {
   uint8_t r, g, b;
@@ -123,22 +164,25 @@ int main(int argc, char** argv) {
   const std::filesystem::path outDir = argc > 1 ? argv[1] : "preview_out";
   std::filesystem::create_directories(outDir);
 
-  const int cases = sizeof(TEST_CASES) / sizeof(TEST_CASES[0]);
+  const std::vector<TestCase> cases = buildCases();
+  int maxFrames = 0;
+  for (const TestCase& test : cases) maxFrames = std::max(maxFrames, test.frames);
+
   const int cellW = PANEL_WIDTH * SCALE + GAP;
   const int cellH = PANEL_HEIGHT * SCALE + GAP;
-  const int sheetW = cellW * weather::ANIMATION_FRAMES;
-  const int sheetH = cellH * cases;
+  const int sheetW = cellW * maxFrames;
+  const int sheetH = cellH * static_cast<int>(cases.size());
   std::vector<Rgb> sheet(sheetW * sheetH, Rgb{40, 40, 40});
 
   GFXcanvas16 canvas(PANEL_WIDTH, PANEL_HEIGHT);
   int failures = 0;
 
-  for (int row = 0; row < cases; row++) {
-    const TestCase& test = TEST_CASES[row];
+  for (size_t row = 0; row < cases.size(); row++) {
+    const TestCase& test = cases[row];
     std::vector<gif_upload::Frame> frames;
 
-    for (int phase = 0; phase < weather::ANIMATION_FRAMES; phase++) {
-      weather::render(canvas, test.reading, phase);
+    for (int phase = 0; phase < test.frames; phase++) {
+      test.render(canvas, phase);
       const uint16_t* pixels = canvas.getBuffer();
       frames.emplace_back(pixels, pixels + PANEL_WIDTH * PANEL_HEIGHT);
 
@@ -150,14 +194,13 @@ int main(int argc, char** argv) {
       }
     }
 
-    std::vector<uint8_t> gif =
-        gif_upload::encode(frames, PANEL_WIDTH, PANEL_HEIGHT, weather::FRAME_DELAY_CS);
+    std::vector<uint8_t> gif = gif_upload::encode(frames, PANEL_WIDTH, PANEL_HEIGHT, test.delayCs);
     if (gif.empty()) {
       std::cout << "[FAIL] " << test.name << ": GIF encoding failed\n";
       failures++;
       continue;
     }
-    writeFile((outDir / (std::string(test.name) + ".gif")).string(), gif);
+    writeFile((outDir / (test.name + ".gif")).string(), gif);
     std::cout << "[ok]   " << test.name << ": " << gif.size() << " bytes\n";
   }
 
