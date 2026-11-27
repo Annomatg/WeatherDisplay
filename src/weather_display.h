@@ -7,6 +7,6 @@
 namespace weather {
 
 bool fetch(Reading& reading);
-bool update(uint8_t slot = 0);
+bool update(uint8_t slot, uint8_t forecastSlot);
 
 }

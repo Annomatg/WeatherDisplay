@@ -20,7 +20,7 @@ bool fetch(Reading& reading) {
   HTTPClient http;
   String url = String("https://api.open-meteo.com/v1/forecast?latitude=") + WEATHER_LATITUDE +
                "&longitude=" + WEATHER_LONGITUDE +
-               "&current=temperature_2m,weather_code&hourly=temperature_2m"
+               "&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code"
                "&forecast_days=2&timezone=auto";
   if (!http.begin(secure, url)) return false;
   http.setTimeout(10000);
@@ -42,58 +42,85 @@ bool fetch(Reading& reading) {
     return false;
   }
 
-  reading.temperature = doc["current"]["temperature_2m"].as<float>();
-  reading.code = doc["current"]["weather_code"].as<int>();
+  Conditions& now = reading.current;
+  now.temperature = doc["current"]["temperature_2m"].as<float>();
+  now.code = doc["current"]["weather_code"].as<int>();
 
   const char* nowText = doc["current"]["time"] | "";  // e.g. "2026-11-27T18:45"
-  reading.hour = -1;
-  reading.minute = -1;
+  now.hour = -1;
+  now.minute = -1;
   if (strlen(nowText) >= 16) {
-    reading.hour = atoi(nowText + 11);
-    reading.minute = atoi(nowText + 14);
+    now.hour = atoi(nowText + 11);
+    now.minute = atoi(nowText + 14);
   }
 
   reading.hasForecast = false;
-  reading.forecastTemperature = 0.0f;
+  reading.forecast = {0.0f, 0, -1, 0};
   JsonArray times = doc["hourly"]["time"];
   JsonArray temps = doc["hourly"]["temperature_2m"];
+  JsonArray codes = doc["hourly"]["weather_code"];
   for (size_t i = 0; i < times.size(); i++) {
     const char* t = times[i] | "";
-    if (strncmp(t, nowText, 13) == 0) {  // same date and hour as "now"
-      size_t target = i + FORECAST_HOURS;
-      if (target < temps.size() && !temps[target].isNull()) {
-        reading.forecastTemperature = temps[target].as<float>();
-        reading.hasForecast = true;
-      }
-      break;
+    if (strncmp(t, nowText, 13) != 0) continue;  // match date and hour of "now"
+
+    size_t target = i + FORECAST_HOURS;
+    const char* targetTime = target < times.size() ? (times[target] | "") : "";
+    if (target < temps.size() && target < codes.size() && strlen(targetTime) >= 13 &&
+        !temps[target].isNull() && !codes[target].isNull()) {
+      reading.forecast.temperature = temps[target].as<float>();
+      reading.forecast.code = codes[target].as<int>();
+      reading.forecast.hour = atoi(targetTime + 11);
+      reading.forecast.minute = 0;
+      reading.hasForecast = true;
     }
+    break;
   }
-  Serial.printf("Temperature %.1f, code %d, time %02d:%02d, forecast %s %.1f\n",
-                reading.temperature, reading.code, reading.hour, reading.minute,
-                reading.hasForecast ? "ok" : "missing", reading.forecastTemperature);
+  Serial.printf("Now %.1f code %d at %02d:%02d, forecast %s\n", now.temperature, now.code,
+                now.hour, now.minute, reading.hasForecast ? "ok" : "missing");
+  if (reading.hasForecast)
+    Serial.printf("Forecast: %.1f, code %d, time %02d:%02d\n",
+                reading.forecast.temperature, reading.forecast.code, reading.forecast.hour, reading.forecast.minute);
 
   return true;
 }
 
-bool update(uint8_t slot) {
-  Reading reading;
-  if (!fetch(reading)) return false;
+namespace {
 
+std::vector<uint8_t> buildGif(const Conditions& conditions, Page page) {
   std::vector<gif_upload::Frame> frames;
   GFXcanvas16& canvas = device::canvas();
   for (int phase = 0; phase < ANIMATION_FRAMES; phase++) {
-    render(canvas, reading, phase);
+    render(canvas, conditions, phase, page);
     const uint16_t* pixels = canvas.getBuffer();
     frames.emplace_back(pixels, pixels + device::PANEL_WIDTH * device::PANEL_HEIGHT);
   }
+  return gif_upload::encode(frames, device::PANEL_WIDTH, device::PANEL_HEIGHT, FRAME_DELAY_CS);
+}
 
-  std::vector<uint8_t> gif = gif_upload::encode(frames, device::PANEL_WIDTH, device::PANEL_HEIGHT, FRAME_DELAY_CS);
-  if (gif.empty()) return false;
-  Serial.printf("Animation GIF: %u bytes\n", (unsigned)gif.size());
+}  // namespace
+
+bool update(uint8_t slot, uint8_t forecastSlot) {
+  Reading reading;
+  if (!fetch(reading)) return false;
+
+  std::vector<uint8_t> currentGif = buildGif(reading.current, Page::Current);
+  std::vector<uint8_t> forecastGif;
+  if (reading.hasForecast) forecastGif = buildGif(reading.forecast, Page::Forecast);
+  if (currentGif.empty() || (reading.hasForecast && forecastGif.empty())) return false;
+  Serial.printf("GIF sizes: current %u, forecast %u bytes\n",
+                (unsigned)currentGif.size(), (unsigned)forecastGif.size());
 
   if (!device::connectPanel()) return false;
-  bool ok = gif_upload::upload(gif, slot);
-  Serial.println(ok ? "Animation ok" : "Animation failed");
+  if (!gif_upload::upload(currentGif, slot)) {
+    Serial.println("Current GIF failed");
+    return false;
+  }
+  if (forecastGif.empty()) {
+    Serial.println("No forecast available");
+    return false;
+  }
+  bool ok = gif_upload::upload(forecastGif, forecastSlot);
+  Serial.println(ok ? "Animation ok" : "Forecast GIF failed");
   return ok;
 }
 

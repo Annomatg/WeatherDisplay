@@ -113,40 +113,33 @@ int drawTemperature(GFXcanvas16& c, int x, int y, float temperature, uint16_t co
   return cursor - x - 1;
 }
 
-void drawInfo(GFXcanvas16& c, const Reading& reading) {
-  constexpr int LEFT_X = 18;
-  constexpr int RIGHT_X = 42;
-  constexpr int LABEL_Y = 11;
+void drawInfo(GFXcanvas16& c, const Conditions& conditions, Page page) {
+  const bool forecast = (page == Page::Forecast);
+  drawTemperature(c, 18, 0, conditions.temperature, forecast ? COLOR_FORECAST : COLOR_TEXT);
 
-  drawTemperature(c, LEFT_X, 0, reading.temperature, COLOR_TEXT);
+  int x = 18;
+  if (forecast) {
+    char label[8];
+    snprintf(label, sizeof(label), "+%dH", FORECAST_HOURS);
+    pixel_font::drawSmallText(c, x, 11, label, COLOR_FORECAST);
+    x += pixel_font::smallTextWidth(label) + 4;
+  }
 
   char timeText[8];
-  if (reading.hour >= 0 && reading.minute >= 0) {
-    snprintf(timeText, sizeof(timeText), "%02d:%02d", reading.hour, reading.minute);
+  if (conditions.hour >= 0 && conditions.minute >= 0) {
+    snprintf(timeText, sizeof(timeText), "%02d:%02d", conditions.hour, conditions.minute);
   } else {
     snprintf(timeText, sizeof(timeText), "--:--");
   }
-  pixel_font::drawSmallText(c, LEFT_X, LABEL_Y, timeText, COLOR_FOG);
-
-  c.drawFastVLine(40, 1, 14, COLOR_FOG);
-
-  if (reading.hasForecast) {
-    drawTemperature(c, RIGHT_X, 0, reading.forecastTemperature, COLOR_FORECAST);
-  } else {
-    c.fillRect(RIGHT_X, 4, 4, 2, COLOR_FORECAST);
-    c.fillRect(RIGHT_X + 5, 4, 4, 2, COLOR_FORECAST);
-  }
-  char label[8];
-  snprintf(label, sizeof(label), "+%dH", FORECAST_HOURS);
-  pixel_font::drawSmallText(c, RIGHT_X, LABEL_Y, label, COLOR_FORECAST);
+  pixel_font::drawSmallText(c, x, 11, timeText, COLOR_FOG);
 }
 
 }  // namespace
 
-void render(GFXcanvas16& canvas, const Reading& reading, int phase) {
+void render(GFXcanvas16& canvas, const Conditions& conditions, int phase, Page page) {
   canvas.fillScreen(0);
-  drawIcon(canvas, reading.code, 0, 0, phase);
-  drawInfo(canvas, reading);
+  drawIcon(canvas, conditions.code, 0, 0, phase);
+  drawInfo(canvas, conditions, page);
 }
 
 }  // namespace weather

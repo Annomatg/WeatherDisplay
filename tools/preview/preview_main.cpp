@@ -38,12 +38,19 @@ untis::SchoolStart makeStart(bool valid, bool isToday, const char* date, const c
   return s;
 }
 
-void addWeather(std::vector<TestCase>& cases, const char* name, float temperature, int code,
-                int hour, int minute, bool hasForecast, float forecast) {
-  weather::Reading reading{temperature, code, hour, minute, forecast, hasForecast};
-  cases.push_back({std::string("weather_") + name, weather::ANIMATION_FRAMES,
-                   weather::FRAME_DELAY_CS,
-                   [reading](GFXcanvas16& c, int phase) { weather::render(c, reading, phase); }});
+void addWeatherPage(std::vector<TestCase>& cases, const std::string& name,
+                    const weather::Conditions& conditions, weather::Page page) {
+  cases.push_back({name, weather::ANIMATION_FRAMES, weather::FRAME_DELAY_CS,
+                   [conditions, page](GFXcanvas16& c, int phase) {
+                     weather::render(c, conditions, phase, page);
+                   }});
+}
+
+void addWeather(std::vector<TestCase>& cases, const char* name, weather::Conditions now,
+                weather::Conditions forecast) {
+  addWeatherPage(cases, std::string("weather_") + name, now, weather::Page::Current);
+  addWeatherPage(cases, std::string("weather_") + name + "_forecast", forecast,
+                 weather::Page::Forecast);
 }
 
 void addSchool(std::vector<TestCase>& cases, const char* name, const untis::SchoolStart& info,
@@ -57,13 +64,12 @@ void addSchool(std::vector<TestCase>& cases, const char* name, const untis::Scho
 std::vector<TestCase> buildCases() {
   std::vector<TestCase> cases;
 
-  addWeather(cases, "clear_21_5", 21.5f, 0, 18, 45, true, 14.2f);
-  addWeather(cases, "partly_9_4", 9.4f, 2, 7, 0, true, 12.0f);
-  addWeather(cases, "fog_minus3", -3.0f, 45, 23, 15, true, -5.8f);
-  addWeather(cases, "rain_7", 7.0f, 61, 12, 30, true, 8.0f);
-  addWeather(cases, "snow_minus12", -12.3f, 73, 6, 45, true, -14.0f);
-  addWeather(cases, "thunder_18", 18.0f, 95, 15, 10, false, 0.0f);
-
+  addWeather(cases, "clear_21_5", {21.5f, 0, 18, 45}, {14.2f, 61, 22, 0});
+  addWeather(cases, "partly_9_4", {9.4f, 2, 7, 0}, {12.0f, 0, 11, 0});
+  addWeather(cases, "fog_minus3", {-3.0f, 45, 23, 15}, {-5.8f, 45, 3, 0});
+  addWeather(cases, "snow_minus12", {-12.3f, 73, 6, 45}, {-14.0f, 73, 10, 0});
+  addWeather(cases, "thunder_18", {18.0f, 95, 15, 10}, {20.0f, 3, 19, 0});
+  
   addSchool(cases, "ronja_mon_0805", makeStart(true, true, "2026-11-30", "08:05", "13:25"), 'R',
             school::COLOR_RONJA);
   addSchool(cases, "ronja_tue_0755", makeStart(true, true, "2026-12-01", "07:55", "15:25"), 'R',

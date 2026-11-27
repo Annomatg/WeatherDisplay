@@ -15,6 +15,7 @@ constexpr uint32_t RETRY_INTERVAL_MS = 30UL * 1000UL;
 constexpr uint8_t SLOT_WEATHER = 1;
 constexpr uint8_t SLOT_RONJA = 2;
 constexpr uint8_t SLOT_MADITA = 3;
+constexpr uint8_t SLOT_FORECAST = 4;
 
 untis::Account ronja("ronja", RONJA_HOST, RONJA_SCHOOL, RONJA_USER, RONJA_SECRET);
 #ifdef MADITA_USER
@@ -22,7 +23,7 @@ untis::Account madita("madita", MADITA_HOST, MADITA_SCHOOL, MADITA_USER, MADITA_
 #endif
 
 bool runWeather() {
-  return weather::update(SLOT_WEATHER);
+  return weather::update(SLOT_WEATHER, SLOT_FORECAST);
 }
 
 bool runRonja() {
@@ -72,6 +73,7 @@ void setup() {
 
   const uint8_t program[] = {
     SLOT_WEATHER,
+    SLOT_FORECAST,
     SLOT_RONJA,
 #ifdef MADITA_USER
     SLOT_MADITA,

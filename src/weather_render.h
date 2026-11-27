@@ -8,15 +8,22 @@ constexpr int ANIMATION_FRAMES = 8;
 constexpr uint16_t FRAME_DELAY_CS = 15;
 constexpr int FORECAST_HOURS = 4;
 
-struct Reading {
+enum class Page { Current, Forecast };
+
+// Weather state valid at a given time of day (hour -1 = unknown).
+struct Conditions {
   float temperature;
   int code;
-  int hour;                 // measurement time, -1 if unknown
+  int hour;
   int minute;
-  float forecastTemperature;
+};
+
+struct Reading {
+  Conditions current;
+  Conditions forecast;
   bool hasForecast;
 };
 
-void render(GFXcanvas16& canvas, const Reading& reading, int phase);
+void render(GFXcanvas16& canvas, const Conditions& conditions, int phase, Page page);
 
 }
