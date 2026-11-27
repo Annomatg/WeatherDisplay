@@ -20,5 +20,7 @@ void drawSmallText(GFXcanvas16& c, int x, int y, const char* text, uint16_t colo
 
 void drawDigit(GFXcanvas16& c, int x, int y, char digit, uint16_t color);
 void drawColon(GFXcanvas16& c, int x, int y, uint16_t color);
+void drawDegree(GFXcanvas16& c, int x, int y, uint16_t color);  // 3x3 ring
+void drawLetterC(GFXcanvas16& c, int x, int y, uint16_t color);  // 6x10, same style as digits
 
 }

@@ -110,7 +110,10 @@ int drawTemperature(GFXcanvas16& c, int x, int y, float temperature, uint16_t co
       cursor += pixel_font::DIGIT_ADVANCE;
     }
   }
-  return cursor - x - 1;
+  int unitX = cursor + 1;
+  pixel_font::drawDegree(c, unitX, y, color);
+  pixel_font::drawLetterC(c, unitX + 4, y, color);
+  return unitX + 4 + pixel_font::DIGIT_WIDTH - x;
 }
 
 void drawInfo(GFXcanvas16& c, const Conditions& conditions, Page page) {

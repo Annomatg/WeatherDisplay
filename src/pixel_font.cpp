@@ -96,4 +96,14 @@ void drawColon(GFXcanvas16& c, int x, int y, uint16_t color) {
   c.fillRect(x + 1, y + 6, 2, 2, color);
 }
 
+void drawDegree(GFXcanvas16& c, int x, int y, uint16_t color) {
+  c.drawRect(x, y, 3, 3, color);
+}
+
+void drawLetterC(GFXcanvas16& c, int x, int y, uint16_t color) {
+  c.fillRect(x + 1, y, 4, 2, color);
+  c.fillRect(x + 1, y + 8, 4, 2, color);
+  c.fillRect(x, y + 1, 2, 8, color);
+}
+
 }
