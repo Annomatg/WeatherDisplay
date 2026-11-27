@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <math.h>
 #include <stdio.h>
+#include "pixel_font.h"
 
 namespace weather {
 
@@ -18,6 +19,7 @@ constexpr uint16_t COLOR_RAIN = rgb565(40, 120, 255);
 constexpr uint16_t COLOR_SNOW = rgb565(255, 255, 255);
 constexpr uint16_t COLOR_TEXT = rgb565(255, 255, 255);
 constexpr uint16_t COLOR_FOG = rgb565(120, 130, 140);
+constexpr uint16_t COLOR_FORECAST = rgb565(130, 200, 255);
 
 int triangle(int phase) {
   return phase <= 4 ? phase : 8 - phase;
@@ -85,7 +87,8 @@ void drawIcon(GFXcanvas16& c, int code, int x, int y, int phase) {
   }
 }
 
-void drawTemperature(GFXcanvas16& c, float temperature) {
+// Draws a temperature with the 6x10 digits and returns the drawn width.
+int drawTemperature(GFXcanvas16& c, int x, int y, float temperature, uint16_t color) {
   float rounded = roundf(temperature * 10.0f) / 10.0f + 0.0f;
   char text[12];
   if (fabsf(rounded) < 10.0f) {
@@ -94,26 +97,48 @@ void drawTemperature(GFXcanvas16& c, float temperature) {
     snprintf(text, sizeof(text), "%d", (int)lroundf(rounded));
   }
 
-  c.setTextColor(COLOR_TEXT);
-  c.setTextWrap(false);
-  int x = 18;
+  int cursor = x;
   for (const char* p = text; *p; p++) {
-    if (*p == '.') {
-      c.fillRect(x, 12, 2, 2, COLOR_TEXT);
-      x += 4;
-    } else if (*p == '-') {
-      c.fillRect(x, 7, 6, 2, COLOR_TEXT);
-      x += 8;
+    if (*p == '-') {
+      c.fillRect(cursor, y + 4, 4, 2, color);
+      cursor += 5;
+    } else if (*p == '.') {
+      c.fillRect(cursor, y + 8, 2, 2, color);
+      cursor += 3;
     } else {
-      c.setTextSize(2);
-      c.setCursor(x, 1);
-      c.print(*p);
-      x += 12;
+      pixel_font::drawDigit(c, cursor, y, *p, color);
+      cursor += pixel_font::DIGIT_ADVANCE;
     }
   }
-  c.setTextSize(1);
-  c.setCursor(x + 1, 1);
-  c.print("C");
+  return cursor - x - 1;
+}
+
+void drawInfo(GFXcanvas16& c, const Reading& reading) {
+  constexpr int LEFT_X = 18;
+  constexpr int RIGHT_X = 42;
+  constexpr int LABEL_Y = 11;
+
+  drawTemperature(c, LEFT_X, 0, reading.temperature, COLOR_TEXT);
+
+  char timeText[8];
+  if (reading.hour >= 0 && reading.minute >= 0) {
+    snprintf(timeText, sizeof(timeText), "%02d:%02d", reading.hour, reading.minute);
+  } else {
+    snprintf(timeText, sizeof(timeText), "--:--");
+  }
+  pixel_font::drawSmallText(c, LEFT_X, LABEL_Y, timeText, COLOR_FOG);
+
+  c.drawFastVLine(40, 1, 14, COLOR_FOG);
+
+  if (reading.hasForecast) {
+    drawTemperature(c, RIGHT_X, 0, reading.forecastTemperature, COLOR_FORECAST);
+  } else {
+    c.fillRect(RIGHT_X, 4, 4, 2, COLOR_FORECAST);
+    c.fillRect(RIGHT_X + 5, 4, 4, 2, COLOR_FORECAST);
+  }
+  char label[8];
+  snprintf(label, sizeof(label), "+%dH", FORECAST_HOURS);
+  pixel_font::drawSmallText(c, RIGHT_X, LABEL_Y, label, COLOR_FORECAST);
 }
 
 }  // namespace
@@ -121,7 +146,7 @@ void drawTemperature(GFXcanvas16& c, float temperature) {
 void render(GFXcanvas16& canvas, const Reading& reading, int phase) {
   canvas.fillScreen(0);
   drawIcon(canvas, reading.code, 0, 0, phase);
-  drawTemperature(canvas, reading.temperature);
+  drawInfo(canvas, reading);
 }
 
 }  // namespace weather

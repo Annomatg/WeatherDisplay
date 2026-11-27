@@ -20,7 +20,8 @@ bool fetch(Reading& reading) {
   HTTPClient http;
   String url = String("https://api.open-meteo.com/v1/forecast?latitude=") + WEATHER_LATITUDE +
                "&longitude=" + WEATHER_LONGITUDE +
-               "&current=temperature_2m,weather_code&timezone=auto";
+               "&current=temperature_2m,weather_code&hourly=temperature_2m"
+               "&forecast_days=2&timezone=auto";
   if (!http.begin(secure, url)) return false;
   http.setTimeout(10000);
 
@@ -43,7 +44,34 @@ bool fetch(Reading& reading) {
 
   reading.temperature = doc["current"]["temperature_2m"].as<float>();
   reading.code = doc["current"]["weather_code"].as<int>();
-  Serial.printf("Temperature %.1f, code %d\n", reading.temperature, reading.code);
+
+  const char* nowText = doc["current"]["time"] | "";  // e.g. "2026-11-27T18:45"
+  reading.hour = -1;
+  reading.minute = -1;
+  if (strlen(nowText) >= 16) {
+    reading.hour = atoi(nowText + 11);
+    reading.minute = atoi(nowText + 14);
+  }
+
+  reading.hasForecast = false;
+  reading.forecastTemperature = 0.0f;
+  JsonArray times = doc["hourly"]["time"];
+  JsonArray temps = doc["hourly"]["temperature_2m"];
+  for (size_t i = 0; i < times.size(); i++) {
+    const char* t = times[i] | "";
+    if (strncmp(t, nowText, 13) == 0) {  // same date and hour as "now"
+      size_t target = i + FORECAST_HOURS;
+      if (target < temps.size() && !temps[target].isNull()) {
+        reading.forecastTemperature = temps[target].as<float>();
+        reading.hasForecast = true;
+      }
+      break;
+    }
+  }
+  Serial.printf("Temperature %.1f, code %d, time %02d:%02d, forecast %s %.1f\n",
+                reading.temperature, reading.code, reading.hour, reading.minute,
+                reading.hasForecast ? "ok" : "missing", reading.forecastTemperature);
+
   return true;
 }
 

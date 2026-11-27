@@ -5,7 +5,7 @@
 // Small hardware-free pixel fonts for the 64x16 panel (shared by firmware and PC preview).
 namespace pixel_font {
 
-// 3x5 uppercase font (letters used for weekday abbreviations).
+// 3x5 uppercase letters, digits and a few symbols.
 constexpr int SMALL_HEIGHT = 5;
 constexpr int SMALL_ADVANCE = 4;
 
