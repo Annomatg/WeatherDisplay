@@ -169,22 +169,32 @@ bool rpc(const Account& a, const char* method, const JsonDocument& req,
   }
 
   bool chunked = http.header("Transfer-Encoding").indexOf("chunked") >= 0;
-  WiFiClient& raw = http.getStream();
-  ChunkedStream chunks(raw);
+  int size = http.getSize();
   uint32_t t0 = millis();
-  // Wait for data
-  uint32_t w = millis();
-  while (raw.connected() && !raw.available() && millis() - w < 10000) delay(5);
+  DeserializationError err;
 
-  DeserializationError err =
-      chunked ? deserializeJson(out, chunks, DeserializationOption::Filter(filter))
-              : deserializeJson(out, raw, DeserializationOption::Filter(filter));
+  if (!chunked && size > 0 && size < 24000) {
+    // Small response: read it completely, HTTPClient waits for all bytes
+    String payload = http.getString();
+    err = deserializeJson(out, payload, DeserializationOption::Filter(filter));
+  } else {
+    WiFiClient& raw = http.getStream();
+    uint32_t w = millis();
+    while (raw.connected() && !raw.available() && millis() - w < 10000) delay(5);
+    if (chunked) {
+      ChunkedStream chunks(raw);
+      err = deserializeJson(out, chunks, DeserializationOption::Filter(filter));
+    } else {
+      err = deserializeJson(out, raw, DeserializationOption::Filter(filter));
+    }
+  }
   
   if (err) {
-    Serial.printf("[untis] %s JSON: %s | chunked=%d bytes=%u fertig=%d connected=%d heap=%u max=%u t=%lums\n",
-                  a.name, err.c_str(), chunked, (unsigned)chunks.total(), chunks.finished(),
-                  raw.connected(), (unsigned)ESP.getFreeHeap(),
-                  (unsigned)ESP.getMaxAllocHeap(), (unsigned long)(millis() - t0));
+    Serial.printf("[untis] %s JSON: %s | http_size=%d chunked=%d heap=%u t=%lums\n",
+                  a.name, err.c_str(), size, chunked, (unsigned)ESP.getFreeHeap(),
+                  (unsigned long)(millis() - t0));
+    http.end();
+    return false;
   }
   http.end();
 
@@ -279,6 +289,10 @@ DayResult fetchDay(const Account& a, const tm& day, char* start, char* end) {
   end[0] = 0;
   JsonArray periods = doc["result"]["timetable"]["periods"].as<JsonArray>();
   for (JsonObject per : periods) {
+    Serial.printf("[untis] %s period %s -> %s is=%s\n", a.name,
+                  per["startDateTime"] | "?", per["endDateTime"] | "?",
+                  per["is"].as<String>().c_str());
+
     bool cancelled = false;
     JsonArray flags = per["is"].as<JsonArray>();
     for (JsonVariant s : flags) {
