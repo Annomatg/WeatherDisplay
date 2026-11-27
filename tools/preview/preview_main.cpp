@@ -61,11 +61,22 @@ std::vector<TestCase> buildCases() {
   addWeather(cases, "snow_minus12", -12.3f, 73);
   addWeather(cases, "thunder_18", 18.0f, 95);
 
-  addSchool(cases, "ronja_today_0755", makeStart(true, true, "2026-11-27", "07:55"), 'R',
+  addSchool(cases, "ronja_mon_0805", makeStart(true, true, "2026-11-30", "08:05"), 'R',
             school::COLOR_RONJA);
-  addSchool(cases, "ronja_today_1030", makeStart(true, true, "2026-11-27", "10:30"), 'R',
+  addSchool(cases, "ronja_tue_0755", makeStart(true, true, "2026-12-01", "07:55"), 'R',
             school::COLOR_RONJA);
-  addSchool(cases, "madita_next_day_0805", makeStart(true, false, "2026-11-30", "08:05"), 'M',
+  addSchool(cases, "ronja_wed_1205", makeStart(true, true, "2026-12-02", "12:05"), 'R',
+            school::COLOR_RONJA);
+  addSchool(cases, "madita_thu_0815", makeStart(true, false, "2026-12-03", "08:15"), 'M',
+            school::COLOR_MADITA);
+  addSchool(cases, "madita_fri_1030", makeStart(true, false, "2026-11-27", "10:30"), 'M',
+            school::COLOR_MADITA);
+  // Glyph coverage: all digits 0-9 and the two-digit hour width
+  addSchool(cases, "digits_1234", makeStart(true, true, "2026-11-28", "12:34"), 'R',
+            school::COLOR_RONJA);
+  addSchool(cases, "digits_0567", makeStart(true, true, "2026-11-29", "05:67"), 'R',
+            school::COLOR_RONJA);
+  addSchool(cases, "digits_0890", makeStart(true, true, "2026-11-30", "08:90"), 'M',
             school::COLOR_MADITA);
   addSchool(cases, "madita_free", makeStart(false, false, "", ""), 'M', school::COLOR_MADITA);
 
