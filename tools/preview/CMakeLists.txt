@@ -36,6 +36,7 @@ add_executable(preview
   ${FIRMWARE_SRC}/transit_render.cpp
   ${FIRMWARE_SRC}/gif_encoder.cpp
   ${FIRMWARE_SRC}/pixel_font.cpp
+  ${FIRMWARE_SRC}/calendar_render.cpp
   "${GFX_DIR}/Adafruit_GFX.cpp"
 )
 

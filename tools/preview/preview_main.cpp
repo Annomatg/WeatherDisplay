@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "calendar_render.h"
 #include "gif_encoder.h"
 #include "school_display.h"
 #include "weather_render.h"
@@ -20,6 +21,7 @@ constexpr int PANEL_WIDTH = 64;
 constexpr int PANEL_HEIGHT = 16;
 constexpr int SCALE = 4;
 constexpr int GAP = 2;
+constexpr int SHEET_FRAMES = 8;  // columns in the contact sheet, frames are sampled evenly
 
 struct TestCase {
   std::string name;
@@ -78,6 +80,18 @@ void addTransit(std::vector<TestCase>& cases, const char* name, transit::Status 
                    }});
 }
 
+void addCalendar(std::vector<TestCase>& cases, const char* name, calendar::Kind kind,
+                 const char* line1, const char* title) {
+  calendar::Item item;
+  item.kind = kind;
+  snprintf(item.line1, sizeof(item.line1), "%s", line1);
+  snprintf(item.title, sizeof(item.title), "%s", title);
+  cases.push_back({std::string("calendar_") + name, calendar::frameCount(item),
+                   calendar::FRAME_DELAY_CS, [item](GFXcanvas16& c, int phase) {
+                     calendar::render(c, item, phase);
+                   }});
+}
+
 std::vector<TestCase> buildCases() {
   std::vector<TestCase> cases;
 
@@ -122,6 +136,16 @@ std::vector<TestCase> buildCases() {
   addTransit(cases, "s1_notfound", Status::NotFound, -1, -1, 0);
   addTransit(cases, "s1_late_7_hour", Status::Delayed, 7, 7, 7);
   addTransit(cases, "bus_unknown", Status::Unknown, 7, 37, 0, "131", transit::rgb565(80, 140, 255));
+
+  // Calendar items, mirrors the "items" JSON of the Python prototype
+  using calendar::Kind;
+  addCalendar(cases, "advent", Kind::Observance, "Morgen", "Erster Advent");
+  addCalendar(cases, "doctor", Kind::Event, "Mo 09:30", "Hausarzt Gespräch, Bericht");
+  addCalendar(cases, "ballet", Kind::Event, "Fr 16:15", "Madita Ballett");
+  addCalendar(cases, "birthday", Kind::Birthday, "Heute", "Stefan GB");
+  addCalendar(cases, "holiday", Kind::Holiday, "Fr", "Erster Weihnachtstag");
+  addCalendar(cases, "umlaut", Kind::Event, "Mi", "Müll Straße Äpfel");
+  addCalendar(cases, "long_line1", Kind::Event, "Morgen 09:30", "Zahnarzt");
 
   return cases;
 }
@@ -219,12 +243,10 @@ int main(int argc, char** argv) {
   std::filesystem::create_directories(outDir);
 
   const std::vector<TestCase> cases = buildCases();
-  int maxFrames = 0;
-  for (const TestCase& test : cases) maxFrames = std::max(maxFrames, test.frames);
 
   const int cellW = PANEL_WIDTH * SCALE + GAP;
   const int cellH = PANEL_HEIGHT * SCALE + GAP;
-  const int sheetW = cellW * maxFrames;
+  const int sheetW = cellW * SHEET_FRAMES;
   const int sheetH = cellH * static_cast<int>(cases.size());
   std::vector<Rgb> sheet(sheetW * sheetH, Rgb{40, 40, 40});
 
@@ -240,10 +262,14 @@ int main(int argc, char** argv) {
       const uint16_t* pixels = canvas.getBuffer();
       frames.emplace_back(pixels, pixels + PANEL_WIDTH * PANEL_HEIGHT);
 
-      for (int y = 0; y < PANEL_HEIGHT * SCALE; y++) {
-        for (int x = 0; x < PANEL_WIDTH * SCALE; x++) {
-          Rgb color = toRgb(pixels[(y / SCALE) * PANEL_WIDTH + (x / SCALE)]);
-          sheet[(row * cellH + y) * sheetW + phase * cellW + x] = color;
+      // The contact sheet only shows evenly sampled frames to keep it small.
+      for (int col = 0; col < SHEET_FRAMES; col++) {
+        if (phase != col * test.frames / SHEET_FRAMES) continue;
+        for (int y = 0; y < PANEL_HEIGHT * SCALE; y++) {
+          for (int x = 0; x < PANEL_WIDTH * SCALE; x++) {
+            Rgb color = toRgb(pixels[(y / SCALE) * PANEL_WIDTH + (x / SCALE)]);
+            sheet[(row * cellH + y) * sheetW + col * cellW + x] = color;
+          }
         }
       }
     }
