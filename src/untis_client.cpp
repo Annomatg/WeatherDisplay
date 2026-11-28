@@ -236,7 +236,15 @@ bool nextSchoolStart(Account& a, SchoolStart& out, int maxDays) {
     char s[6], e[6];
     DayResult r = fetchDay(a, day, s, e);
     if (r == DayResult::Error) return false;
-    if (r == DayResult::NoLessons) continue;
+    if (r == DayResult::NoLessons) {
+      if (i == 0) continue;  // today without lessons: look at the next school day
+      // Next school day has no lessons (all cancelled or holiday): show it as free
+      out = SchoolStart();
+      out.valid = false;
+      out.isToday = false;
+      strftime(out.date, sizeof(out.date), "%Y-%m-%d", &day);
+      return true;
+    }
     if (i == 0 && strncmp(nowHM, e, 5) >= 0) continue;  // Schultag schon vorbei
 
     out.valid = true;

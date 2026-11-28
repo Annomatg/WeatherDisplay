@@ -59,8 +59,8 @@ bool update(untis::Account& account, char initial, uint16_t color, uint8_t slot)
                   info.date, info.start, info.end, info.isToday ? " (today)" : "",
                   ok ? "ok" : "FAILED", (unsigned)gif.size());
   } else {
-    Serial.printf("[school] %s -> slot %u: free %s (%u bytes)\n", account.name, slot,
-                  ok ? "ok" : "FAILED", (unsigned)gif.size());
+    Serial.printf("[school] %s -> slot %u: %s free %s (%u bytes)\n", account.name, slot,
+                  info.date, ok ? "ok" : "FAILED", (unsigned)gif.size());
   }
   if (ok && slot < MAX_SLOTS) {
     lastSent[slot] = info;
