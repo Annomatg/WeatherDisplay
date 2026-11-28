@@ -31,8 +31,6 @@ bool fetch(Item* items, int& count) {
   options.tag = "calendar";
   options.followRedirects = true;
   if (!http_json::request(CALENDAR_URL, options, filter, doc)) return false;
-  serializeJson(doc, Serial);  // temporary debug output
-  Serial.println();
   count = parseItems(doc, items, MAX_ITEMS);
   return true;
 }
