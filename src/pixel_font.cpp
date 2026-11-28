@@ -145,4 +145,30 @@ void drawDash(GFXcanvas16& c, int x, int y, uint16_t color) {
   c.fillRect(x, y + 4, 6, 2, color);
 }
 
+void drawLetterF(GFXcanvas16& c, int x, int y, uint16_t color) {
+  c.fillRect(x, y, 2, 10, color);
+  c.fillRect(x + 2, y, 4, 2, color);
+  c.fillRect(x + 2, y + 4, 3, 2, color);
+}
+
+void drawLetterE(GFXcanvas16& c, int x, int y, uint16_t color) {
+  c.fillRect(x, y, 2, 10, color);
+  c.fillRect(x + 2, y, 4, 2, color);
+  c.fillRect(x + 2, y + 4, 3, 2, color);
+  c.fillRect(x + 2, y + 8, 4, 2, color);
+}
+
+void drawLetterR(GFXcanvas16& c, int x, int y, uint16_t color) {
+  c.fillRect(x, y, 2, 10, color);
+  c.fillRect(x + 2, y, 3, 2, color);
+  c.fillRect(x + 4, y + 1, 2, 4, color);
+  c.fillRect(x + 2, y + 4, 3, 2, color);
+  c.fillRect(x + 3, y + 6, 2, 2, color);
+  c.fillRect(x + 4, y + 8, 2, 2, color);
+}
+
+void drawLetterI(GFXcanvas16& c, int x, int y, uint16_t color) {
+  c.fillRect(x, y, 2, 10, color);
+}
+
 }

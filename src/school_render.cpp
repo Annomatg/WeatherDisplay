@@ -85,16 +85,18 @@ void drawWeekday(GFXcanvas16& c, const char* date, uint16_t color) {
   if (idx >= 0) drawLabel(c, WEEKDAY_SHORT[idx], color);
 }
 
-void drawFree(GFXcanvas16& c, uint16_t color) {
-  c.setTextColor(color);
-  c.setTextWrap(false);
-  c.setTextSize(2);
-  int x = 18;
-  for (const char* p = "frei"; *p; p++) {
-    c.setCursor(x, 1);
-    c.print(*p);
-    x += 11;
-  }
+void drawFree(GFXcanvas16& c, const char* date, uint16_t color) {
+  drawWeekday(c, date, color);  // no label if the date is empty
+
+  const int width = 3 * pixel_font::DIGIT_ADVANCE + pixel_font::LETTER_I_WIDTH;  // F R E I
+  int x = CONTENT_X + (CONTENT_WIDTH - width) / 2;
+  pixel_font::drawLetterF(c, x, TIME_Y, color);
+  x += pixel_font::DIGIT_ADVANCE;
+  pixel_font::drawLetterR(c, x, TIME_Y, color);
+  x += pixel_font::DIGIT_ADVANCE;
+  pixel_font::drawLetterE(c, x, TIME_Y, color);
+  x += pixel_font::DIGIT_ADVANCE;
+  pixel_font::drawLetterI(c, x, TIME_Y, color);
 }
 
 }  // namespace
@@ -104,7 +106,7 @@ void render(GFXcanvas16& canvas, const untis::SchoolStart& info, char initial, u
   canvas.fillScreen(0);
   drawBadge(canvas, initial, color);
   if (!info.valid) {
-    drawFree(canvas, color);
+    drawFree(canvas, info.date, color);
     return;
   }
 

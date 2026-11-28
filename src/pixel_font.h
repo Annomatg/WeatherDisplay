@@ -27,4 +27,9 @@ void drawLetterX(GFXcanvas16& c, int x, int y, uint16_t color);       // 6x10
 void drawQuestionMark(GFXcanvas16& c, int x, int y, uint16_t color);  // 6x10
 void drawPlus(GFXcanvas16& c, int x, int y, uint16_t color);          // 6x10
 void drawDash(GFXcanvas16& c, int x, int y, uint16_t color);          // 6x10
+void drawLetterF(GFXcanvas16& c, int x, int y, uint16_t color);       // 6x10
+void drawLetterR(GFXcanvas16& c, int x, int y, uint16_t color);       // 6x10
+void drawLetterE(GFXcanvas16& c, int x, int y, uint16_t color);       // 6x10
+void drawLetterI(GFXcanvas16& c, int x, int y, uint16_t color);       // 2x10
+constexpr int LETTER_I_WIDTH = 2;
 }

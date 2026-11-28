@@ -104,7 +104,7 @@ std::vector<TestCase> buildCases() {
             school::COLOR_RONJA);
   addSchool(cases, "digits_0890", makeStart(true, true, "2026-11-30", "08:90", "08:90"), 'M',
             school::COLOR_MADITA);
-  addSchool(cases, "madita_free", makeStart(false, false, "", ""), 'M', school::COLOR_MADITA);
+  addSchool(cases, "madita_free", makeStart(false, false, "2026-11-30", ""), 'M', school::COLOR_MADITA);
   addSchool(cases, "madita_thu_0815_startC", makeStart(true, false, "2026-12-03", "08:15", "11:40", true, false), 'M',
             school::COLOR_MADITA);
   addSchool(cases, "ronja_wed_1205_endC", makeStart(true, true, "2026-12-02", "12:05", "16:27", false, true), 'R',
