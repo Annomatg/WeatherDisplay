@@ -42,6 +42,12 @@ bool apply() {
   uint16_t count = 0;
   for (int i = 0; i < entryCount; i++)
     if (entries[i].listed) list[count++] = entries[i].slot;
+
+  // List slots
+  Serial.print("[program] slots:");
+  for (uint16_t i = 0; i < count; i++) Serial.printf(" %u", list[i]);
+  Serial.println();
+
   bool ok = panel::setProgramList(list, count);
   Serial.println(ok ? "[program] list ok" : "[program] list failed");
   return ok;

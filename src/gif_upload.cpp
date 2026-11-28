@@ -60,7 +60,14 @@ bool upload(const std::vector<uint8_t>& gif, uint8_t slot) {
     }
     int ack = device::waitAck(5000);
     Serial.printf("Window %d: %u bytes, ack %d, type %02X\n", window, (unsigned)n, ack, device::lastAckType());
+
+    const bool lastWindow = pos + n >= total;
+    if (!lastWindow && ack != 1) Serial.println("[gif] unexpected ack for partial chunk");
     if (ack < 0) return false;
+    if (pos + n < total && ack != 1) {
+      Serial.println("[gif] unexpected ack for partial chunk");
+      return false;
+    }
 
     pos += n;
     window++;
