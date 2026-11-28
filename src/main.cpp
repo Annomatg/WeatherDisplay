@@ -11,12 +11,14 @@
 #include "transit_render.h"
 #include "program.h"
 #include "bot_display.h"
+#include "calendar_display.h"
 
 constexpr uint32_t WEATHER_INTERVAL_MS = 10UL * 60UL * 1000UL;
 constexpr uint32_t SCHOOL_INTERVAL_MS = 20UL * 60UL * 1000UL;
 constexpr uint32_t RETRY_INTERVAL_MS = 30UL * 1000UL;
 constexpr uint32_t TRANSIT_INTERVAL_MS = 2UL * 60UL * 1000UL;
 constexpr uint32_t BOT_INTERVAL_MS = 30UL * 60UL * 1000UL;
+constexpr uint32_t CALENDAR_INTERVAL_MS = 30UL * 60UL * 1000UL;
 
 constexpr uint8_t SLOT_WEATHER = 1;
 constexpr uint8_t SLOT_RONJA = 2;
@@ -24,6 +26,8 @@ constexpr uint8_t SLOT_MADITA = 3;
 constexpr uint8_t SLOT_FORECAST = 4;
 constexpr uint8_t SLOT_TRAIN = 5;
 constexpr uint8_t SLOT_BOT = 6;
+constexpr uint8_t SLOT_CALENDAR = 7;  // uses 7..10
+constexpr uint8_t SLOT_CALENDAR_LAST = 10;
 
 untis::Account ronja("ronja", RONJA_HOST, RONJA_SCHOOL, RONJA_USER, RONJA_SECRET);
 #ifdef MADITA_USER
@@ -51,6 +55,8 @@ bool runTrain() { return transit::update(TRAIN_TRIP, SLOT_TRAIN); }
 
 bool runBot() { return bot::update(SLOT_BOT); }
 
+bool runCalendar() { return calendar::update(SLOT_CALENDAR); }
+
 struct Job {
   const char* name;
   uint32_t interval;
@@ -72,6 +78,7 @@ Job jobs[] = {
     {"madita", SCHOOL_INTERVAL_MS, 0, runMadita, SLOT_MADITA, nullptr, nullptr},
 #endif
     {"bot", BOT_INTERVAL_MS, 0, runBot, SLOT_BOT, nullptr, nullptr},
+    {"calendar", CALENDAR_INTERVAL_MS, 0, runCalendar, 0, nullptr, nullptr},
 };
 
 void syncTime() {
@@ -102,6 +109,7 @@ void setup() {
 #endif
   program::add(SLOT_TRAIN, true);
   program::add(SLOT_BOT, true);
+  for (int i = 0; i < calendar::MAX_ITEMS; i++) program::add(SLOT_CALENDAR + i, true);
   program::apply();
 }
 

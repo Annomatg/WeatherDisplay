@@ -11,6 +11,7 @@ struct Options {
   const char* userAgent = nullptr;
   uint32_t timeoutMs = 20000;
   const char* caCert = nullptr;       // PEM root certificate, null = setInsecure()
+  bool followRedirects = false;       // needed for Apps Script web apps
 };
 
 // Streams the response through a filter into `out`. Handles chunked encoding.

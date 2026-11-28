@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <stddef.h>
+#include <string.h>
+#include <utility>
 
 #ifdef PREVIEW_BUILD
 #include <stdio.h>
@@ -148,6 +150,87 @@ std::vector<uint8_t> encode(const std::vector<Frame>& frames, int width, int hei
   }
   gif.push_back(0x3B);
   return gif;
+}
+
+namespace {
+
+constexpr int STREAM_MIN_CODE_SIZE = 4;
+constexpr size_t STREAM_PALETTE_SIZE = 16;
+constexpr size_t STREAM_HEADER_SIZE = 6 + 7 + STREAM_PALETTE_SIZE * 3 + 19;  // 80 bytes
+
+}  // namespace
+
+StreamEncoder::StreamEncoder(int width, int height, uint16_t delayCs, size_t expectedFrames)
+    : width_(width), height_(height), delayCs_(delayCs) {
+  data_.reserve(STREAM_HEADER_SIZE + expectedFrames * BYTES_PER_FRAME + 1);
+  data_.assign(STREAM_HEADER_SIZE, 0);
+}
+
+bool StreamEncoder::addFrame(const uint16_t* pixels) {
+  if (failed_) return false;
+
+  const size_t count = (size_t)width_ * height_;
+  std::vector<uint8_t> indices(count);
+  for (size_t i = 0; i < count; i++) {
+    size_t k = 0;
+    while (k < palette_.size() && palette_[k] != pixels[i]) k++;
+    if (k == palette_.size()) {
+      if (k >= STREAM_PALETTE_SIZE) {
+        GIF_LOG("Too many colors for GIF palette");
+        failed_ = true;
+        return false;
+      }
+      palette_.push_back(pixels[i]);
+    }
+    indices[i] = (uint8_t)k;
+  }
+
+  data_.push_back(0x21);
+  data_.push_back(0xF9);
+  data_.push_back(0x04);
+  data_.push_back(0x08);
+  put16(data_, delayCs_);
+  data_.push_back(0x00);
+  data_.push_back(0x00);
+
+  data_.push_back(0x2C);
+  put16(data_, 0);
+  put16(data_, 0);
+  put16(data_, width_);
+  put16(data_, height_);
+  data_.push_back(0x00);
+
+  data_.push_back(STREAM_MIN_CODE_SIZE);
+  appendSubBlocks(data_, encodeFrame(indices, STREAM_MIN_CODE_SIZE));
+  return true;
+}
+
+std::vector<uint8_t> StreamEncoder::finish() {
+  if (failed_) return {};
+  data_.push_back(0x3B);
+
+  uint8_t* p = data_.data();
+  memcpy(p, "GIF89a", 6);
+  p += 6;
+  *p++ = width_ & 0xFF;
+  *p++ = width_ >> 8;
+  *p++ = height_ & 0xFF;
+  *p++ = height_ >> 8;
+  *p++ = 0x80 | ((STREAM_MIN_CODE_SIZE - 1) << 4) | (STREAM_MIN_CODE_SIZE - 1);
+  *p++ = 0;
+  *p++ = 0;
+
+  for (size_t i = 0; i < STREAM_PALETTE_SIZE; i++) {
+    uint16_t c = i < palette_.size() ? palette_[i] : 0;
+    *p++ = ((c >> 11) & 0x1F) * 255 / 31;
+    *p++ = ((c >> 5) & 0x3F) * 255 / 63;
+    *p++ = (c & 0x1F) * 255 / 31;
+  }
+
+  const uint8_t loopExtension[] = {0x21, 0xFF, 0x0B, 'N', 'E', 'T', 'S', 'C', 'A', 'P', 'E',
+                                   '2', '.', '0', 0x03, 0x01, 0x00, 0x00, 0x00};
+  memcpy(p, loopExtension, sizeof(loopExtension));
+  return std::move(data_);
 }
 
 }  // namespace gif_upload

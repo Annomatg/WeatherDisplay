@@ -17,9 +17,10 @@ constexpr int LINE1_Y = 0;
 constexpr int LINE2_Y = 8;
 constexpr int CHAR_ADVANCE = 6;  // built-in 5x7 font
 constexpr int SCROLL_STEP = 2;   // pixels per frame
-constexpr int PAUSE_FRAMES = 6;  // hold at start and end of a scroll
+constexpr int PAUSE_FRAMES = 4;  // hold at start and end of a scroll
 constexpr int STATIC_FRAMES = 2;
 constexpr int TEXT_BUFFER = 80;
+constexpr int MAX_FRAMES = 32;  // keeps the GIF below ~25 KB
 
 int maxInt(int a, int b) { return a > b ? a : b; }
 int minInt(int a, int b) { return a < b ? a : b; }
@@ -66,8 +67,17 @@ int overflowOf(const char* text) {
   return width > CONTENT_WIDTH ? width - CONTENT_WIDTH : 0;
 }
 
+// Pixels per frame: SCROLL_STEP, or faster if the text would need too many frames.
+int stepFor(int overflow) {
+  const int scrollFrames = MAX_FRAMES - 2 * PAUSE_FRAMES;
+  const int needed = (overflow + SCROLL_STEP - 1) / SCROLL_STEP;
+  if (needed <= scrollFrames) return SCROLL_STEP;
+  return (overflow + scrollFrames - 1) / scrollFrames;
+}
+
 int scrollSteps(int overflow) {
-  return (overflow + SCROLL_STEP - 1) / SCROLL_STEP;
+  const int step = stepFor(overflow);
+  return (overflow + step - 1) / step;
 }
 
 uint16_t colorOf(Kind kind) {
@@ -127,7 +137,7 @@ void render(GFXcanvas16& canvas, const Item& item, int phase) {
   const int overflow2 = overflowOf(title);
   const int maxOverflow = maxInt(overflow1, overflow2);
 
-  int scrolled = (phase - PAUSE_FRAMES) * SCROLL_STEP;
+  int scrolled = (phase - PAUSE_FRAMES) * stepFor(maxOverflow);
   if (scrolled < 0) scrolled = 0;
   scrolled = minInt(scrolled, maxOverflow);
 

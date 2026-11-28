@@ -99,6 +99,7 @@ bool request(const char* url, const Options& options, const JsonDocument& filter
   HTTPClient http;
   http.setTimeout(options.timeoutMs);
   if (!http.begin(client, url)) return false;
+  if (options.followRedirects) http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
   if (options.contentType) http.addHeader("Content-Type", options.contentType);
   if (options.userAgent) http.addHeader("User-Agent", options.userAgent);
   http.addHeader("Accept-Encoding", "identity");
