@@ -16,6 +16,7 @@
 #include "gif_upload.h"
 #include "http_json.h"
 #include "bot_overlay.h"
+#include "log.h"
 
 namespace bot {
 
@@ -145,14 +146,14 @@ bool download(const String& id, std::vector<uint8_t>& out) {
 
   int code = http.GET();
   if (code != 200) {
-    Serial.printf("[bot] HTTP %d (%s)\n", code, HTTPClient::errorToString(code).c_str());
+    LOG_PRINTF("[bot] HTTP %d (%s)\n", code, HTTPClient::errorToString(code).c_str());
     http.end();
     return false;
   }
 
   int size = http.getSize();  // -1 when chunked
   if (size > (int)MAX_DOWNLOAD_BYTES || ESP.getMaxAllocHeap() < MIN_HEAP_DOWNLOAD) {
-    Serial.printf("[bot] too big or low heap: size=%d max=%u\n", size,
+    LOG_PRINTF("[bot] too big or low heap: size=%d max=%u\n", size,
                   (unsigned)ESP.getMaxAllocHeap());
     http.end();
     return false;
@@ -163,7 +164,7 @@ bool download(const String& id, std::vector<uint8_t>& out) {
   int written = http.writeToStream(&sink);
   http.end();
   bool ok = written > 0 && !sink.overflow() && out.size() > 6 && memcmp(out.data(), "GIF8", 4) == 0;
-  Serial.printf("[bot] downloaded %u bytes, ok=%d\n", (unsigned)out.size(), ok);
+  LOG_PRINTF("[bot] downloaded %u bytes, ok=%d\n", (unsigned)out.size(), ok);
   return ok;
 }
 
@@ -207,18 +208,18 @@ bool buildFrames(const std::vector<uint8_t>& data, std::vector<gif_upload::Frame
   std::unique_ptr<AnimatedGIF> gif(new (std::nothrow) AnimatedGIF());
   std::unique_ptr<DecodeState> state(new (std::nothrow) DecodeState());
   if (!gif || !state) {
-    Serial.println("[bot] out of memory");
+    LOG_PRINTLN("[bot] out of memory");
     return false;
   }
   std::fill(state->canvas, state->canvas + SRC_SIZE * SRC_SIZE, BACKGROUND);
 
   gif->begin(GIF_PALETTE_RGB565_LE);
   if (!gif->open(const_cast<uint8_t*>(data.data()), (int)data.size(), drawLine)) {
-    Serial.printf("[bot] gif open failed (%d)\n", gif->getLastError());
+    LOG_PRINTF("[bot] gif open failed (%d)\n", gif->getLastError());
     return false;
   }
   if (gif->getCanvasWidth() != SRC_SIZE || gif->getCanvasHeight() != SRC_SIZE) {
-    Serial.println("[bot] unexpected gif size");
+    LOG_PRINTLN("[bot] unexpected gif size");
     gif->close();
     return false;
   }
@@ -242,7 +243,7 @@ bool buildFrames(const std::vector<uint8_t>& data, std::vector<gif_upload::Frame
   if (frames.empty()) return false;
   int ms = firstDelayMs > 0 ? firstDelayMs : DEFAULT_DELAY_MS;
   delayCs = (uint16_t)std::max(2, ms / 10);
-  Serial.printf("[bot] %u frames, delay %u cs\n", (unsigned)frames.size(), (unsigned)delayCs);
+  LOG_PRINTF("[bot] %u frames, delay %u cs\n", (unsigned)frames.size(), (unsigned)delayCs);
   return true;
 }
 
@@ -253,7 +254,7 @@ void setOverlay(OverlayFn fn) { overlay = fn; }
 bool update(uint8_t slot) {
   uint32_t today = todayKey();
   if (today == 0) {
-    Serial.println("[bot] time not valid yet");
+    LOG_PRINTLN("[bot] time not valid yet");
     return false;
   }
   if (today == lastUploadedDay) return true;
@@ -264,7 +265,7 @@ bool update(uint8_t slot) {
       if (!fetchRandomId(id)) return false;  // network problem, retry later
       saveId(today, id);
     }
-    Serial.printf("[bot] id %s\n", id.c_str());
+    LOG_PRINTF("[bot] id %s\n", id.c_str());
 
     std::vector<uint8_t> data;
     if (!download(id, data)) {
@@ -272,10 +273,10 @@ bool update(uint8_t slot) {
       continue;
     }
 
-    Serial.printf("[bot] before decode: free=%u max=%u\n", (unsigned)ESP.getFreeHeap(),
+    LOG_PRINTF("[bot] before decode: free=%u max=%u\n", (unsigned)ESP.getFreeHeap(),
                   (unsigned)ESP.getMaxAllocHeap());
     if (ESP.getFreeHeap() < MIN_FREE_HEAP_DECODE) {
-      Serial.println("[bot] not enough heap to decode, retry later");
+      LOG_PRINTLN("[bot] not enough heap to decode, retry later");
       return false;
     }
 
@@ -299,7 +300,7 @@ bool update(uint8_t slot) {
       clearId();
       continue;
     }
-    Serial.printf("[bot] gif %u bytes\n", (unsigned)gif.size());
+    LOG_PRINTF("[bot] gif %u bytes\n", (unsigned)gif.size());
 
     if (!device::connectPanel()) return false;
     if (!gif_upload::upload(gif, slot)) return false;  // keep the id, retry later

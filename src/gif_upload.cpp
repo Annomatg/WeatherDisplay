@@ -1,6 +1,7 @@
 #include "gif_upload.h"
 
 #include "device_setup.h"
+#include "log.h"
 
 namespace gif_upload {
 
@@ -55,16 +56,16 @@ bool upload(const std::vector<uint8_t>& gif, uint8_t slot) {
 
     device::resetAck();
     if (!device::writeRaw(message.data(), message.size())) {
-      Serial.println("GIF write failed");
+      LOG_PRINTLN("GIF write failed");
       return false;
     }
     int ack = device::waitAck(5000);
-    Serial.printf("Window %d: %u bytes, ack %d, type %02X\n", window, (unsigned)n, ack, device::lastAckType());
+    LOG_PRINTF("Window %d: %u bytes, ack %d, type %02X\n", window, (unsigned)n, ack, device::lastAckType());
 
     if (ack < 0) return false;
     const bool lastWindow = pos + n >= total;
     if (!lastWindow && ack != 1) {
-      Serial.println("[gif] unexpected ack for partial chunk");
+      LOG_PRINTLN("[gif] unexpected ack for partial chunk");
       return false;
     }
 

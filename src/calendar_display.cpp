@@ -11,6 +11,7 @@
 #include "http_json.h"
 #include "program.h"
 #include "secrets.h"
+#include "log.h"
 
 namespace calendar {
 
@@ -38,10 +39,10 @@ bool fetch(Item* items, int& count) {
 bool uploadItem(const Item& item, uint8_t slot) {
   const int total = frameCount(item);
   const size_t estimate = (size_t)total * gif_upload::StreamEncoder::BYTES_PER_FRAME + 256;
-  Serial.printf("[calendar] %d frames, ~%u bytes, max block %u\n", total, (unsigned)estimate,
+  LOG_PRINTF("[calendar] %d frames, ~%u bytes, max block %u\n", total, (unsigned)estimate,
                 (unsigned)ESP.getMaxAllocHeap());
   if (ESP.getMaxAllocHeap() < estimate + 4096) {
-    Serial.println("[calendar] not enough heap for GIF, skipped");
+    LOG_PRINTLN("[calendar] not enough heap for GIF, skipped");
     return false;
   }
 
@@ -57,7 +58,7 @@ bool uploadItem(const Item& item, uint8_t slot) {
     gif = encoder.finish();
   }
   if (gif.empty()) return false;
-  Serial.printf("[calendar] gif %u bytes, free=%u max=%u\n", (unsigned)gif.size(),
+  LOG_PRINTF("[calendar] gif %u bytes, free=%u max=%u\n", (unsigned)gif.size(),
                 (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
   if (!device::connectPanel()) return false;
   return gif_upload::upload(gif, slot);
@@ -69,7 +70,7 @@ bool update(uint8_t firstSlot) {
   Item items[MAX_ITEMS];
   int count = 0;
   if (!fetch(items, count)) return false;
-  Serial.printf("[calendar] %d items\n", count);
+  LOG_PRINTF("[calendar] %d items\n", count);
 
   bool allOk = true;
   for (int i = 0; i < MAX_ITEMS; i++) {

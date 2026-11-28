@@ -8,6 +8,7 @@
 #include "gif_upload.h"
 #include "transit_render.h"
 #include "http_json.h"
+#include "log.h"
 
 namespace transit {
 
@@ -46,7 +47,7 @@ bool fetch(const Trip& trip, Departure& out) {
 
   Query query{trip.line, trip.directionPart, trip.hour, trip.minute};
   out = parseDeparture(doc, query);
-  Serial.printf("[transit] departures in response: %u\n", (unsigned)doc["departureList"].size());
+  LOG_PRINTF("[transit] departures in response: %u\n", (unsigned)doc["departureList"].size());
   return true;
 }
 
@@ -57,7 +58,7 @@ bool update(const Trip& trip, uint8_t slot) {
 
   Departure dep;
   if (!fetch(trip, dep)) return false;
-  Serial.printf("[transit] %s %d:%02d status %d delay %d\n", trip.line, dep.plannedHour,
+  LOG_PRINTF("[transit] %s %d:%02d status %d delay %d\n", trip.line, dep.plannedHour,
                 dep.plannedMinute, (int)dep.status, dep.delayMinutes);
 
   if (sameAsLast(slot, dep)) return true;

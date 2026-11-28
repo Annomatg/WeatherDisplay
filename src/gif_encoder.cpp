@@ -4,13 +4,14 @@
 #include <stddef.h>
 #include <string.h>
 #include <utility>
+#include "log.h"
 
 #ifdef PREVIEW_BUILD
 #include <stdio.h>
 #define GIF_LOG(msg) fprintf(stderr, "%s\n", msg)
 #else
 #include <Arduino.h>
-#define GIF_LOG(msg) Serial.println(msg)
+#define GIF_LOG(msg) LOG_PRINTLN(msg)
 #endif
 
 namespace gif_upload {

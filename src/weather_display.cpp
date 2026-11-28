@@ -9,6 +9,7 @@
 #include "device_setup.h"
 #include "gif_upload.h"
 #include "secrets.h"
+#include "log.h"
 
 namespace weather {
 
@@ -27,7 +28,7 @@ bool fetch(Reading& reading) {
 
   int status = http.GET();
   if (status != 200) {
-    Serial.printf("HTTP status %d (%s)\n", status, HTTPClient::errorToString(status).c_str());
+    LOG_PRINTF("HTTP status %d (%s)\n", status, HTTPClient::errorToString(status).c_str());
     http.end();
     return false;
   }
@@ -38,7 +39,7 @@ bool fetch(Reading& reading) {
   JsonDocument doc;
   DeserializationError err = deserializeJson(doc, payload);
   if (err) {
-    Serial.printf("JSON error: %s\n", err.c_str());
+    LOG_PRINTF("JSON error: %s\n", err.c_str());
     return false;
   }
 
@@ -75,10 +76,10 @@ bool fetch(Reading& reading) {
     }
     break;
   }
-  Serial.printf("Now %.1f code %d at %02d:%02d, forecast %s\n", now.temperature, now.code,
+  LOG_PRINTF("Now %.1f code %d at %02d:%02d, forecast %s\n", now.temperature, now.code,
                 now.hour, now.minute, reading.hasForecast ? "ok" : "missing");
   if (reading.hasForecast)
-    Serial.printf("Forecast: %.1f, code %d, time %02d:%02d\n",
+    LOG_PRINTF("Forecast: %.1f, code %d, time %02d:%02d\n",
                 reading.forecast.temperature, reading.forecast.code, reading.forecast.hour, reading.forecast.minute);
 
   return true;
@@ -107,20 +108,20 @@ bool update(uint8_t slot, uint8_t forecastSlot) {
   std::vector<uint8_t> forecastGif;
   if (reading.hasForecast) forecastGif = buildGif(reading.forecast, Page::Forecast);
   if (currentGif.empty() || (reading.hasForecast && forecastGif.empty())) return false;
-  Serial.printf("GIF sizes: current %u, forecast %u bytes\n",
+  LOG_PRINTF("GIF sizes: current %u, forecast %u bytes\n",
                 (unsigned)currentGif.size(), (unsigned)forecastGif.size());
 
   if (!device::connectPanel()) return false;
   if (!gif_upload::upload(currentGif, slot)) {
-    Serial.println("Current GIF failed");
+    LOG_PRINTLN("Current GIF failed");
     return false;
   }
   if (forecastGif.empty()) {
-    Serial.println("No forecast available");
+    LOG_PRINTLN("No forecast available");
     return false;
   }
   bool ok = gif_upload::upload(forecastGif, forecastSlot);
-  Serial.println(ok ? "Animation ok" : "Forecast GIF failed");
+  LOG_PRINTLN(ok ? "Animation ok" : "Forecast GIF failed");
   return ok;
 }
 

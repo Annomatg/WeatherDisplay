@@ -6,6 +6,7 @@
 
 #include "mbedtls/md.h"
 #include "http_json.h"
+#include "log.h"
 
 namespace untis {
 
@@ -85,7 +86,7 @@ bool rpc(const Account& a, const char* method, const JsonDocument& req,
   if (!http_json::request(url.c_str(), options, filter, out)) return false;
 
   if (!out["error"].isNull()) {
-    Serial.printf("[untis] %s API: %s\n", a.name, out["error"]["message"] | "?");
+    LOG_PRINTF("[untis] %s API: %s\n", a.name, out["error"]["message"] | "?");
     return false;
   }
   return true;
@@ -134,7 +135,7 @@ bool login(Account& a) {
   a.masterTs = doc["result"]["masterData"]["timeStamp"] | (uint64_t)0;
   if (!a.elemId || !a.elemType[0]) return false;
   saveCache(a);
-  Serial.printf("[untis] %s: elemId=%d type=%s\n", a.name, a.elemId, a.elemType);
+  LOG_PRINTF("[untis] %s: elemId=%d type=%s\n", a.name, a.elemId, a.elemType);
   return true;
 }
 
@@ -199,7 +200,7 @@ DayResult fetchDay(const Account& a, const tm& day, char* start, char* end,
       const char* v = s.as<const char*>();
       if (!v) continue;
       if (strcmp(v, "REGULAR") != 0) {
-        Serial.printf("[untis] %s %s: %s\n", a.name, sd, v);
+        LOG_PRINTF("[untis] %s %s: %s\n", a.name, sd, v);
       }
       if (strstr(v, "CANCEL") != nullptr) cancelled = true;
     }

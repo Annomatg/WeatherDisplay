@@ -12,6 +12,7 @@
 #include "program.h"
 #include "bot_display.h"
 #include "calendar_display.h"
+#include "log.h"
 
 constexpr uint32_t WEATHER_INTERVAL_MS = 10UL * 60UL * 1000UL;
 constexpr uint32_t SCHOOL_INTERVAL_MS = 20UL * 60UL * 1000UL;
@@ -85,20 +86,22 @@ void syncTime() {
   configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org", "time.nist.gov");
   uint32_t start = millis();
   while (!untis::timeValid() && millis() - start < 15000) delay(250);
-  Serial.println(untis::timeValid() ? "NTP ok" : "NTP Timeout");
+  LOG_PRINTLN(untis::timeValid() ? "NTP ok" : "NTP Timeout");
 }
 
 #define CLEAR_PANEL_ON_BOOT 0   // nach einem Lauf wieder auf 0 setzen
 
 void setup() {
-  Serial.begin(115200);
-  delay(3000);
+  LOG_BEGIN(115200);
+  #ifndef RETAIL_BUILD
+  delay(3000);  // time to attach the monitor
+  #endif
   device::connectWifi();
   syncTime();
   device::initBluetooth();
 
   #if CLEAR_PANEL_ON_BOOT
-  Serial.println(panel::clearAll() ? "Panel cleared" : "Panel clear failed");
+  LOG_PRINTLN(panel::clearAll() ? "Panel cleared" : "Panel clear failed");
   #endif
 
   // Clean up calender slots
@@ -135,13 +138,13 @@ void loop() {
       break;
     }
 
-    Serial.printf("[job] %s start free=%u max=%u\n", job.name,
+    LOG_PRINTF("[job] %s start free=%u max=%u\n", job.name,
                   (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
     bool ok = device::ensureWifi() && job.run();
-    Serial.printf("[job] %s end free=%u max=%u\n", job.name,
+    LOG_PRINTF("[job] %s end free=%u max=%u\n", job.name,
                   (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
     if (ok && job.slot) ok = program::show(job.slot);
-    if (!ok) Serial.printf("[job] %s failed\n", job.name);
+    if (!ok) LOG_PRINTF("[job] %s failed\n", job.name);
     job.nextRun = millis() + (ok ? job.interval : RETRY_INTERVAL_MS);
     break;  // one job per pass to save heap
   }

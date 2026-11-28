@@ -3,6 +3,7 @@
 #include <Arduino.h>
 
 #include "panel_commands.h"
+#include "log.h"
 
 namespace program {
 
@@ -45,11 +46,11 @@ bool apply() {
 
   // List slots
   Serial.print("[program] slots:");
-  for (uint16_t i = 0; i < count; i++) Serial.printf(" %u", list[i]);
-  Serial.println();
+  for (uint16_t i = 0; i < count; i++) LOG_PRINTF(" %u", list[i]);
+  LOG_PRINTLN();
 
   bool ok = panel::setProgramList(list, count);
-  Serial.println(ok ? "[program] list ok" : "[program] list failed");
+  LOG_PRINTLN(ok ? "[program] list ok" : "[program] list failed");
   return ok;
 }
 

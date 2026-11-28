@@ -4,6 +4,7 @@
 #include <HTTPClient.h>
 #include <WiFiClient.h>
 #include <WiFiClientSecure.h>
+#include "log.h"
 
 namespace http_json {
 
@@ -108,7 +109,7 @@ bool request(const char* url, const Options& options, const JsonDocument& filter
 
   int code = options.body ? http.POST(String(options.body)) : http.GET();
   if (code != 200) {
-    Serial.printf("[%s] HTTP %d (%s)\n", options.tag, code,
+    LOG_PRINTF("[%s] HTTP %d (%s)\n", options.tag, code,
                   HTTPClient::errorToString(code).c_str());
     http.end();
     return false;
@@ -137,13 +138,13 @@ bool request(const char* url, const Options& options, const JsonDocument& filter
   }
 
   if (err) {
-    Serial.printf("[%s] JSON: %s | http_size=%d chunked=%d heap=%u t=%lums\n", options.tag,
+    LOG_PRINTF("[%s] JSON: %s | http_size=%d chunked=%d heap=%u t=%lums\n", options.tag,
                   err.c_str(), size, chunked, (unsigned)ESP.getFreeHeap(),
                   (unsigned long)(millis() - t0));
     http.end();
     return false;
   }
-  Serial.printf("[%s] ok | http_size=%d chunked=%d heap=%u t=%lums\n", options.tag, size,
+  LOG_PRINTF("[%s] ok | http_size=%d chunked=%d heap=%u t=%lums\n", options.tag, size,
                 chunked, (unsigned)ESP.getFreeHeap(), (unsigned long)(millis() - t0));
   http.end();
   return true;

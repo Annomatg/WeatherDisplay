@@ -6,6 +6,7 @@
 
 #include "device_setup.h"
 #include "gif_upload.h"
+#include "log.h"
 
 namespace school {
 
@@ -28,7 +29,7 @@ bool sameAsLast(int slot, const untis::SchoolStart& s) {
 
 bool update(untis::Account& account, char initial, uint16_t color, uint8_t slot) {
   if (!untis::timeValid()) {
-    Serial.println("[school] time not synced yet");
+    LOG_PRINTLN("[school] time not synced yet");
     return false;
   }
 
@@ -36,7 +37,7 @@ bool update(untis::Account& account, char initial, uint16_t color, uint8_t slot)
   if (!untis::nextSchoolStart(account, info)) return false;
 
   if (sameAsLast(slot, info)) {
-        Serial.printf("[school] %s unchanged (%s %s-%s)\n", account.name, info.date,
+        LOG_PRINTF("[school] %s unchanged (%s %s-%s)\n", account.name, info.date,
                   info.start, info.end);
     return true;
   }
@@ -56,11 +57,11 @@ bool update(untis::Account& account, char initial, uint16_t color, uint8_t slot)
   if (!device::connectPanel()) return false;
   bool ok = gif_upload::upload(gif, slot);
   if (info.valid) {
-    Serial.printf("[school] %s -> slot %u: %s %s-%s%s %s (%u bytes)\n", account.name, slot,
+    LOG_PRINTF("[school] %s -> slot %u: %s %s-%s%s %s (%u bytes)\n", account.name, slot,
                   info.date, info.start, info.end, info.isToday ? " (today)" : "",
                   ok ? "ok" : "FAILED", (unsigned)gif.size());
   } else {
-    Serial.printf("[school] %s -> slot %u: %s free %s (%u bytes)\n", account.name, slot,
+    LOG_PRINTF("[school] %s -> slot %u: %s free %s (%u bytes)\n", account.name, slot,
                   info.date, ok ? "ok" : "FAILED", (unsigned)gif.size());
   }
   if (ok && slot < MAX_SLOTS) {

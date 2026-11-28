@@ -4,6 +4,7 @@
 #include <NimBLEDevice.h>
 
 #include "secrets.h"
+#include "log.h"
 
 namespace device {
 
@@ -22,8 +23,8 @@ GFXcanvas16 panelCanvas(PANEL_WIDTH, PANEL_HEIGHT);
 
 void onNotify(NimBLERemoteCharacteristic*, uint8_t* data, size_t len, bool) {
   Serial.print("Notify: ");
-  for (size_t i = 0; i < len; i++) Serial.printf("%02X ", data[i]);
-  Serial.println();
+  for (size_t i = 0; i < len; i++) LOG_PRINTF("%02X ", data[i]);
+  LOG_PRINTLN();
   if (len == 5 && data[0] == 0x05) {
     lastType = data[2];
     lastAck = data[4];
@@ -72,13 +73,13 @@ bool connectWifi(uint32_t timeoutMs) {
     while (WiFi.status() != WL_CONNECTED && millis() - start < timeoutMs / 3) {
       delay(500);
     }
-    Serial.printf("WiFi attempt %d, status %d\n", attempt, WiFi.status());
+    LOG_PRINTF("WiFi attempt %d, status %d\n", attempt, WiFi.status());
     if (WiFi.status() == WL_CONNECTED) {
-      Serial.printf("WiFi connected, IP %s, RSSI %d\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
+      LOG_PRINTF("WiFi connected, IP %s, RSSI %d\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
       return true;
     }
   }
-  Serial.println("WiFi failed");
+  LOG_PRINTLN("WiFi failed");
   return false;
 }
 
@@ -90,7 +91,7 @@ bool ensureWifi() {
 
 void initBluetooth() {
 #ifdef NO_PANEL
-  Serial.println("NO_PANEL: BLE disabled");
+  LOG_PRINTLN("NO_PANEL: BLE disabled");
   return;
 #endif
   NimBLEDevice::init("");
@@ -116,13 +117,13 @@ bool connectPanel() {
     }
   }
   if (!target) {
-    Serial.println("Panel not found");
+    LOG_PRINTLN("Panel not found");
     return false;
   }
 
   if (!client) client = NimBLEDevice::createClient();
   if (!client->connect(target)) {
-    Serial.println("Panel connection failed");
+    LOG_PRINTLN("Panel connection failed");
     return false;
   }
 
@@ -135,7 +136,7 @@ bool connectPanel() {
     }
   }
   if (!writeChar || !notifyChar) {
-    Serial.println("Panel characteristics not found");
+    LOG_PRINTLN("Panel characteristics not found");
     return false;
   }
   notifyChar->subscribe(true, onNotify);
@@ -143,13 +144,13 @@ bool connectPanel() {
   sendSimple({0x08, 0x00, 0x01, 0x80, 12, 0, 0, 0x00});
   sendSimple({0x05, 0x00, 0x04, 0x80, 50});
   sendSimple({0x05, 0x00, 0x04, 0x01, 0x01});
-  Serial.println("Panel connected");
+  LOG_PRINTLN("Panel connected");
   return true;
 }
 
 bool writeRaw(const uint8_t* data, size_t len) {
 #ifdef NO_PANEL
-  Serial.printf("[NO_PANEL] would send %u bytes\n", (unsigned)len);
+  LOG_PRINTF("[NO_PANEL] would send %u bytes\n", (unsigned)len);
   lastAck = 3;
   lastType = 3;
   return true;
