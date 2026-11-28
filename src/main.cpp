@@ -88,7 +88,7 @@ void syncTime() {
   Serial.println(untis::timeValid() ? "NTP ok" : "NTP Timeout");
 }
 
-#define CLEAR_PANEL_ON_BOOT 1   // nach einem Lauf wieder auf 0 setzen
+#define CLEAR_PANEL_ON_BOOT 0   // nach einem Lauf wieder auf 0 setzen
 
 void setup() {
   Serial.begin(115200);
@@ -100,6 +100,11 @@ void setup() {
   #if CLEAR_PANEL_ON_BOOT
   Serial.println(panel::clearAll() ? "Panel cleared" : "Panel clear failed");
   #endif
+
+  // Clean up calender slots
+  for (int i = 0; i < calendar::MAX_ITEMS; i++) {
+    panel::deleteSlot(SLOT_CALENDAR + i);
+  }
 
   program::add(SLOT_WEATHER, false);
   program::add(SLOT_FORECAST, false);
