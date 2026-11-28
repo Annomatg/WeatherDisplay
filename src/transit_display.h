@@ -21,4 +21,10 @@ struct Trip {
 // Fetches the departure, renders the GIF and uploads it. Skips the upload if unchanged.
 bool update(const Trip& trip, uint8_t slot);
 
+// True while the trip's commute window is active (weekday and inside the time window).
+bool isActive(const Trip& trip);
+
+// Forgets the last sent departure so the next update uploads again.
+void invalidate(uint8_t slot);
+
 }  // namespace transit

@@ -9,6 +9,7 @@
 #include "panel_commands.h"
 #include "transit_display.h"
 #include "transit_render.h"
+#include "program.h"
 
 constexpr uint32_t WEATHER_INTERVAL_MS = 10UL * 60UL * 1000UL;
 constexpr uint32_t SCHOOL_INTERVAL_MS = 20UL * 60UL * 1000UL;
@@ -50,14 +51,20 @@ struct Job {
   uint32_t interval;
   uint32_t nextRun;
   bool (*run)();
+  uint8_t slot;            // 0 = job has no own slot
+  bool (*active)();        // nullptr = always active
+  void (*onHide)();        // optional cleanup, e.g. reset the change cache
 };
 
+bool trainActive() { return transit::isActive(TRAIN_TRIP); }
+void trainHidden() { transit::invalidate(SLOT_TRAIN); }
+
 Job jobs[] = {
-    {"weather", WEATHER_INTERVAL_MS, 0, runWeather},
-    {"ronja", SCHOOL_INTERVAL_MS, 0, runRonja},
-    {"train", TRANSIT_INTERVAL_MS, 0, runTrain},
+    {"weather", WEATHER_INTERVAL_MS, 0, runWeather, SLOT_WEATHER, nullptr, nullptr},
+    {"ronja", SCHOOL_INTERVAL_MS, 0, runRonja, SLOT_RONJA, nullptr, nullptr},
+    {"train", TRANSIT_INTERVAL_MS, 0, runTrain, SLOT_TRAIN, trainActive, trainHidden},
 #ifdef MADITA_USER
-    {"madita", SCHOOL_INTERVAL_MS, 0, runMadita},
+    {"madita", SCHOOL_INTERVAL_MS, 0, runMadita, SLOT_MADITA, nullptr, nullptr},
 #endif
 };
 
@@ -81,30 +88,38 @@ void setup() {
   Serial.println(panel::clearAll() ? "Panel cleared" : "Panel clear failed");
   #endif
 
-  const uint8_t program[] = {
-    SLOT_WEATHER,
-    SLOT_FORECAST,
-    SLOT_RONJA,
+  program::add(SLOT_WEATHER, false);
+  program::add(SLOT_FORECAST, false);
+  program::add(SLOT_RONJA, false);
 #ifdef MADITA_USER
-    SLOT_MADITA,
+  program::add(SLOT_MADITA, false);
 #endif
-    SLOT_TRAIN,
-  };
-  Serial.println(panel::setProgramList(program, sizeof(program)) ? "programlist ok"
-                                                              : "programlist failed");
+  program::add(SLOT_TRAIN, true);
+  program::apply();
 }
 
 void loop() {
   uint32_t now = millis();
   for (Job& job : jobs) {
-    if ((int32_t)(now - job.nextRun) >= 0) {
-      bool ok = device::ensureWifi() && job.run();
-      if (!ok)
-        Serial.printf("[job] %s %s\n", job.name, "fehlgeschlagen");
-        
-      job.nextRun = millis() + (ok ? job.interval : RETRY_INTERVAL_MS);
-      break;  // pro Durchlauf nur ein Job (Heap schonen)
+    if ((int32_t)(now - job.nextRun) < 0) continue;
+
+    if (job.active && !job.active()) {
+      if (job.slot && program::isListed(job.slot)) {
+        if (!program::hide(job.slot)) {
+          job.nextRun = now + RETRY_INTERVAL_MS;
+          break;
+        }
+        if (job.onHide) job.onHide();
+      }
+      job.nextRun = now + job.interval;
+      break;
     }
+
+    bool ok = device::ensureWifi() && job.run();
+    if (ok && job.slot) ok = program::show(job.slot);
+    if (!ok) Serial.printf("[job] %s failed\n", job.name);
+    job.nextRun = millis() + (ok ? job.interval : RETRY_INTERVAL_MS);
+    break;  // one job per pass to save heap
   }
   delay(1000);
 }

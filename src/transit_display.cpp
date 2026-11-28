@@ -53,7 +53,7 @@ bool fetch(const Trip& trip, Departure& out) {
 }  // namespace
 
 bool update(const Trip& trip, uint8_t slot) {
-  if (!insideWindow(trip)) return true;  // nothing to do outside the commute window
+  if (!isActive(trip)) return true;  // nothing to do outside the commute window
 
   Departure dep;
   if (!fetch(trip, dep)) return false;
@@ -80,6 +80,12 @@ bool update(const Trip& trip, uint8_t slot) {
     haveLast[slot] = true;
   }
   return ok;
+}
+
+bool isActive(const Trip& trip) { return insideWindow(trip); }
+
+void invalidate(uint8_t slot) {
+  if (slot < MAX_SLOTS) haveLast[slot] = false;
 }
 
 }  // namespace transit
