@@ -13,6 +13,8 @@ constexpr int CONTENT_X = 18;      // right of the 16x16 badge
 constexpr int CONTENT_WIDTH = 46;  // 64 - 18
 constexpr int WEEKDAY_Y = 0;       // 3x5 font: rows 0..4
 constexpr int TIME_Y = 6;          // 6x10 digits: rows 6..15
+constexpr uint16_t ALERT_COLOR = 0xF800;  // red (RGB565)
+constexpr int ALERT_X = 60;               // free space left of the time (hours start at x >= 26)
 
 const char* const WEEKDAY_SHORT[7] = {"SO", "MO", "DI", "MI", "DO", "FR", "SA"};
 
@@ -54,6 +56,12 @@ void drawBadge(GFXcanvas16& c, char letter, uint16_t color) {
   c.setTextSize(2);
   c.setCursor(3, 1);
   c.print(letter);
+}
+
+// 2 px wide exclamation mark, same height as the time digits
+void drawAlert(GFXcanvas16& c, uint16_t color) {
+  c.fillRect(ALERT_X, TIME_Y, 2, 6, color);
+  c.fillRect(ALERT_X, TIME_Y + 8, 2, 2, color);
 }
 
 void drawTime(GFXcanvas16& c, const char* hhmm, const TimeLayout& l, bool colonOn,
@@ -110,6 +118,8 @@ void render(GFXcanvas16& canvas, const untis::SchoolStart& info, char initial, u
     drawWeekday(canvas, info.date, color);
   }
   drawTime(canvas, time, layout, (phase % 2) == 0, color);
+
+  if (showEnd ? info.endCancelled : info.startCancelled) drawAlert(canvas, ALERT_COLOR);
 }
 
 }  // namespace school

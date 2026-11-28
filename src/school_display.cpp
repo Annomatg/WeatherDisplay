@@ -19,8 +19,9 @@ bool haveLast[MAX_SLOTS] = {false, false, false, false};
 bool sameAsLast(int slot, const untis::SchoolStart& s) {
   if (slot < 0 || slot >= MAX_SLOTS || !haveLast[slot]) return false;
   const untis::SchoolStart& l = lastSent[slot];
-  return l.valid == s.valid && l.isToday == s.isToday && strcmp(l.date, s.date) == 0 &&
-         strcmp(l.start, s.start) == 0 && strcmp(l.end, s.end) == 0;
+    return l.valid == s.valid && l.isToday == s.isToday && strcmp(l.date, s.date) == 0 &&
+         strcmp(l.start, s.start) == 0 && strcmp(l.end, s.end) == 0 &&
+         l.startCancelled == s.startCancelled && l.endCancelled == s.endCancelled;
 }
 
 }  // namespace

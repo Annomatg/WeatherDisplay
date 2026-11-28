@@ -29,13 +29,15 @@ struct TestCase {
 };
 
 untis::SchoolStart makeStart(bool valid, bool isToday, const char* date, const char* start,
-                             const char* end = "") {
+                             const char* end = "", bool startCancelled = false, bool endCancelled = false) {
   untis::SchoolStart s;
   s.valid = valid;
   s.isToday = isToday;
   snprintf(s.date, sizeof(s.date), "%s", date);
   snprintf(s.start, sizeof(s.start), "%s", start);
   snprintf(s.end, sizeof(s.end), "%s", end);
+  s.startCancelled = startCancelled;
+  s.endCancelled = endCancelled;
   return s;
 }
 
@@ -103,6 +105,12 @@ std::vector<TestCase> buildCases() {
   addSchool(cases, "digits_0890", makeStart(true, true, "2026-11-30", "08:90", "08:90"), 'M',
             school::COLOR_MADITA);
   addSchool(cases, "madita_free", makeStart(false, false, "", ""), 'M', school::COLOR_MADITA);
+  addSchool(cases, "madita_thu_0815_startC", makeStart(true, false, "2026-12-03", "08:15", "11:40", true, false), 'M',
+            school::COLOR_MADITA);
+  addSchool(cases, "ronja_wed_1205_endC", makeStart(true, true, "2026-12-02", "12:05", "16:27", false, true), 'R',
+            school::COLOR_RONJA);
+  addSchool(cases, "ronja_mon_0805_bothC", makeStart(true, true, "2026-11-30", "08:05", "13:25", true, true), 'R',
+            school::COLOR_RONJA);
 
   using transit::Status;
   addTransit(cases, "s1_ontime", Status::OnTime, 8, 45, 0);

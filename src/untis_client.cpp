@@ -140,7 +140,8 @@ bool login(Account& a) {
 
 enum class DayResult { Error, NoLessons, Ok };
 
-DayResult fetchDay(const Account& a, const tm& day, char* start, char* end) {
+DayResult fetchDay(const Account& a, const tm& day, char* start, char* end,
+                   bool& startCancelled, bool& endCancelled) {
   char d[9];
   strftime(d, sizeof(d), "%Y%m%d", &day);
 
@@ -173,12 +174,24 @@ DayResult fetchDay(const Account& a, const tm& day, char* start, char* end) {
 
   start[0] = 0;
   end[0] = 0;
+  char planStart[6] = {0};  // planned times including cancelled lessons
+  char planEnd[6] = {0};
   JsonArray periods = doc["result"]["timetable"]["periods"].as<JsonArray>();
   for (JsonObject per : periods) {
-    // LOG entries
-    // Serial.printf("[untis] %s period %s -> %s is=%s\n", a.name,
-    //               per["startDateTime"] | "?", per["endDateTime"] | "?",
-    //               per["is"].as<String>().c_str());
+    const char* sd = per["startDateTime"] | "";  // 2026-11-26T08:15Z (local time)
+    const char* ed = per["endDateTime"] | "";
+    const bool timesOk = strlen(sd) >= 16 && strlen(ed) >= 16;
+
+    if (timesOk) {
+      if (!planStart[0] || strncmp(sd + 11, planStart, 5) < 0) {
+        strncpy(planStart, sd + 11, 5);
+        planStart[5] = 0;
+      }
+      if (!planEnd[0] || strncmp(ed + 11, planEnd, 5) > 0) {
+        strncpy(planEnd, ed + 11, 5);
+        planEnd[5] = 0;
+      }
+    }
 
     bool cancelled = false;
     JsonArray flags = per["is"].as<JsonArray>();
@@ -186,15 +199,12 @@ DayResult fetchDay(const Account& a, const tm& day, char* start, char* end) {
       const char* v = s.as<const char*>();
       if (!v) continue;
       if (strcmp(v, "REGULAR") != 0) {
-        Serial.printf("[untis] %s %s: %s\n", a.name, per["startDateTime"] | "?", v);
+        Serial.printf("[untis] %s %s: %s\n", a.name, sd, v);
       }
       if (strstr(v, "CANCEL") != nullptr) cancelled = true;
     }
-    if (cancelled) continue;
+    if (cancelled || !timesOk) continue;
 
-    const char* sd = per["startDateTime"] | "";  // 2026-11-26T08:15Z (Ortszeit)
-    const char* ed = per["endDateTime"] | "";
-    if (strlen(sd) < 16 || strlen(ed) < 16) continue;
     if (!start[0] || strncmp(sd + 11, start, 5) < 0) {
       strncpy(start, sd + 11, 5);
       start[5] = 0;
@@ -204,6 +214,8 @@ DayResult fetchDay(const Account& a, const tm& day, char* start, char* end) {
       end[5] = 0;
     }
   }
+  startCancelled = start[0] && strcmp(start, planStart) != 0;
+  endCancelled = end[0] && strcmp(end, planEnd) != 0;
   return start[0] ? DayResult::Ok : DayResult::NoLessons;
 }
 
@@ -234,7 +246,8 @@ bool nextSchoolStart(Account& a, SchoolStart& out, int maxDays) {
     if (day.tm_wday == 0 || day.tm_wday == 6) continue;  // Wochenende
 
     char s[6], e[6];
-    DayResult r = fetchDay(a, day, s, e);
+    bool sc = false, ec = false;
+    DayResult r = fetchDay(a, day, s, e, sc, ec);
     if (r == DayResult::Error) return false;
     if (r == DayResult::NoLessons) {
       if (i == 0) continue;  // today without lessons: look at the next school day
@@ -252,6 +265,8 @@ bool nextSchoolStart(Account& a, SchoolStart& out, int maxDays) {
     strftime(out.date, sizeof(out.date), "%Y-%m-%d", &day);
     strlcpy(out.start, s, sizeof(out.start));
     strlcpy(out.end, e, sizeof(out.end));
+    out.startCancelled = sc;
+    out.endCancelled = ec;
     return true;
   }
 

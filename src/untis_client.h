@@ -23,11 +23,13 @@ struct Account {
 struct SchoolStart {
   bool valid;
   bool isToday;
+  bool startCancelled;  // first lesson of the day is cancelled
+  bool endCancelled;    // last lesson of the day is cancelled
   char date[11];   // YYYY-MM-DD
   char start[6];   // HH:MM
   char end[6];     // HH:MM
 
-  SchoolStart() : valid(false), isToday(false) {
+  SchoolStart() : valid(false), isToday(false), startCancelled(false), endCancelled(false) {
     date[0] = 0;
     start[0] = 0;
     end[0] = 0;
