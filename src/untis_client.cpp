@@ -1,13 +1,11 @@
 #include "untis_client.h"
 
 #include <ArduinoJson.h>
-#include <HTTPClient.h>
 #include <Preferences.h>
-#include <WiFiClientSecure.h>
-#include <WiFiClient.h>
 #include <time.h>
 
 #include "mbedtls/md.h"
+#include "http_json.h"
 
 namespace untis {
 
@@ -70,133 +68,21 @@ void fillAuth(JsonObject p, const Account& a) {
   auth["otp"] = totp(a.secret, now);
 }
 
-class ChunkedStream : public Stream {
- public:
-  explicit ChunkedStream(Stream& s) : s_(s) {}
-
-  int available() override { return done_ ? 0 : (remaining_ > 0 ? s_.available() : 0); }
-  int peek() override { return -1; }  // wird von ArduinoJson nicht benutzt
-  size_t write(uint8_t) override { return 0; }
-
-  int read() override {
-    if (remaining_ == 0 && !advance()) return -1;
-    int c = readByte();
-    if (c < 0) { done_ = true; return -1; }
-    total_++;
-    if (--remaining_ == 0) needCrlf_ = true;
-    return c;
-  }
-
-  size_t readBytes(char* buf, size_t len) override {
-    size_t n = 0;
-    while (n < len) {
-      if (remaining_ == 0 && !advance()) break;
-      size_t want = len - n;
-      if (want > remaining_) want = remaining_;
-      size_t got = s_.readBytes(buf + n, want);
-      if (got == 0) { done_ = true; break; }
-      n += got;
-      total_ += got;
-      remaining_ -= got;
-      if (remaining_ == 0) needCrlf_ = true;
-    }
-    return n;
-  }
-
- private:
-  Stream& s_;
-  size_t remaining_ = 0;
-  bool needCrlf_ = false;
-  bool done_ = false;
-
-  int readByte() {
-    uint32_t t = millis();
-    while (!s_.available()) {
-      if (millis() - t > 15000) return -1;
-      delay(1);
-    }
-    return s_.read();
-  }
-
-  bool advance() {
-    if (done_) return false;
-    if (needCrlf_) { readByte(); readByte(); needCrlf_ = false; }
-    char line[16];
-    int n = 0;
-    while (n == 0) {
-      for (;;) {
-        int c = readByte();
-        if (c < 0) { done_ = true; return false; }
-        if (c == '\n') break;
-        if (c != '\r' && n < 15) line[n++] = (char)c;
-      }
-    }
-    line[n] = 0;
-    remaining_ = strtoul(line, nullptr, 16);
-    if (remaining_ == 0) { done_ = true; return false; }
-    return true;
-  }
-
- public:
-  size_t total() const { return total_; }
-  bool finished() const { return done_; }
- private:
-  size_t total_ = 0;
-};
-
 bool rpc(const Account& a, const char* method, const JsonDocument& req,
          const JsonDocument& filter, JsonDocument& out) {
   String body;
   serializeJson(req, body);
   String url = String("https://") + a.host + "/WebUntis/jsonrpc_intern.do?m=" + method +
                "&school=" + a.school + "&v=i2.2";
+  String tag = String("untis ") + a.name;
 
-  WiFiClientSecure client;
-  client.setInsecure();  // TODO: Root-CA per setCACert() hinterlegen
-  HTTPClient http;
-  http.setTimeout(20000);
-  if (!http.begin(client, url)) return false;
-  http.addHeader("Content-Type", "application/json");
-  http.addHeader("User-Agent", "Untis/5.0");
-  const char* wanted[] = {"Transfer-Encoding"};
-  http.collectHeaders(wanted, 1);
-
-  int code = http.POST(body);
-  if (code != 200) {
-    Serial.printf("[untis] %s HTTP %d\n", a.name, code);
-    http.end();
-    return false;
-  }
-
-  bool chunked = http.header("Transfer-Encoding").indexOf("chunked") >= 0;
-  int size = http.getSize();
-  uint32_t t0 = millis();
-  DeserializationError err;
-
-  if (!chunked && size > 0 && size < 24000) {
-    // Small response: read it completely, HTTPClient waits for all bytes
-    String payload = http.getString();
-    err = deserializeJson(out, payload, DeserializationOption::Filter(filter));
-  } else {
-    WiFiClient& raw = http.getStream();
-    uint32_t w = millis();
-    while (raw.connected() && !raw.available() && millis() - w < 10000) delay(5);
-    if (chunked) {
-      ChunkedStream chunks(raw);
-      err = deserializeJson(out, chunks, DeserializationOption::Filter(filter));
-    } else {
-      err = deserializeJson(out, raw, DeserializationOption::Filter(filter));
-    }
-  }
-  
-  if (err) {
-    Serial.printf("[untis] %s JSON: %s | http_size=%d chunked=%d heap=%u t=%lums\n",
-                  a.name, err.c_str(), size, chunked, (unsigned)ESP.getFreeHeap(),
-                  (unsigned long)(millis() - t0));
-    http.end();
-    return false;
-  }
-  http.end();
+  http_json::Options options;
+  options.tag = tag.c_str();
+  options.body = body.c_str();
+  options.contentType = "application/json";
+  options.userAgent = "Untis/5.0";
+  options.timeoutMs = 20000;
+  if (!http_json::request(url.c_str(), options, filter, out)) return false;
 
   if (!out["error"].isNull()) {
     Serial.printf("[untis] %s API: %s\n", a.name, out["error"]["message"] | "?");
