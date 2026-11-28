@@ -15,6 +15,7 @@
 #include "device_setup.h"
 #include "gif_upload.h"
 #include "http_json.h"
+#include "bot_overlay.h"
 
 namespace bot {
 
@@ -23,15 +24,38 @@ namespace {
 constexpr const char* RANDOM_URL = "https://pixabots.com/api/pixabot/random?format=json";
 constexpr const char* BOT_URL = "https://pixabots.com/api/pixabot/";
 constexpr const char* BOT_QUERY = "?animated=true&size=32&bg=%23000000";
-constexpr size_t MAX_DOWNLOAD_BYTES = 64 * 1024;
-constexpr uint32_t MIN_FREE_HEAP = 60 * 1024;  // headroom for decoder and frames, tune via log
+constexpr size_t MAX_DOWNLOAD_BYTES = 16 * 1024;
+constexpr uint32_t MIN_HEAP_DOWNLOAD = 20 * 1024;  // checked while TLS is open
+constexpr uint32_t MIN_FREE_HEAP_DECODE = 70 * 1024;  // checked after the download, tune via log
 constexpr int MAX_FRAMES = 24;
 constexpr int MAX_ATTEMPTS = 3;
 constexpr int MAX_PALETTE_COLORS = 16;
-constexpr int OVERLAY_RESERVED_COLORS = 0;  // raise when the clock overlay needs own colors
 constexpr int DEFAULT_DELAY_MS = 70;
 
-OverlayFn overlay = nullptr;
+constexpr uint16_t OVERLAY_WEEKDAY_COLOR = 0xFFFF;  // white
+constexpr uint16_t OVERLAY_DATE_COLOR = 0xFFE0;     // yellow
+const std::vector<uint16_t> OVERLAY_COLORS = {OVERLAY_WEEKDAY_COLOR, OVERLAY_DATE_COLOR};
+
+// Renders weekday and date once per GIF and copies them into the middle of every frame.
+void dateOverlay(uint16_t* panel, int frameIndex) {
+  static GFXcanvas16 block(OVERLAY_W, PANEL_H);
+  if (frameIndex == 0) {
+    struct tm t;
+    if (getLocalTime(&t, 0)) {
+      drawDateBlock(block, t.tm_wday, t.tm_mday, t.tm_mon + 1, OVERLAY_WEEKDAY_COLOR,
+                    OVERLAY_DATE_COLOR);
+    } else {
+      block.fillScreen(0);
+    }
+  }
+  const uint16_t* src = block.getBuffer();
+  for (int y = 0; y < PANEL_H; y++)
+    for (int x = 0; x < OVERLAY_W; x++)
+      panel[y * PANEL_W + OVERLAY_X + x] = src[y * OVERLAY_W + x];
+}
+
+OverlayFn overlay = dateOverlay;
+
 uint32_t lastUploadedDay = 0;
 
 uint32_t todayKey() {
@@ -127,8 +151,9 @@ bool download(const String& id, std::vector<uint8_t>& out) {
   }
 
   int size = http.getSize();  // -1 when chunked
-  if (size > (int)MAX_DOWNLOAD_BYTES || ESP.getMaxAllocHeap() < MIN_FREE_HEAP + (size > 0 ? size : 0)) {
-    Serial.printf("[bot] too big or low heap: size=%d heap=%u\n", size, (unsigned)ESP.getMaxAllocHeap());
+  if (size > (int)MAX_DOWNLOAD_BYTES || ESP.getMaxAllocHeap() < MIN_HEAP_DOWNLOAD) {
+    Serial.printf("[bot] too big or low heap: size=%d max=%u\n", size,
+                  (unsigned)ESP.getMaxAllocHeap());
     http.end();
     return false;
   }
@@ -247,6 +272,13 @@ bool update(uint8_t slot) {
       continue;
     }
 
+    Serial.printf("[bot] before decode: free=%u max=%u\n", (unsigned)ESP.getFreeHeap(),
+                  (unsigned)ESP.getMaxAllocHeap());
+    if (ESP.getFreeHeap() < MIN_FREE_HEAP_DECODE) {
+      Serial.println("[bot] not enough heap to decode, retry later");
+      return false;
+    }
+
     std::vector<gif_upload::Frame> frames;
     uint16_t delayCs = 7;
     bool built = buildFrames(data, frames, delayCs);
@@ -256,10 +288,10 @@ bool update(uint8_t slot) {
       continue;
     }
 
-    reducePalette(frames, MAX_PALETTE_COLORS - OVERLAY_RESERVED_COLORS);
     if (overlay) {
       for (size_t i = 0; i < frames.size(); i++) overlay(frames[i].data(), (int)i);
     }
+    reducePalette(frames, MAX_PALETTE_COLORS, overlay ? OVERLAY_COLORS : std::vector<uint16_t>());
 
     std::vector<uint8_t> gif = gif_upload::encode(frames, PANEL_W, PANEL_H, delayCs);
     std::vector<gif_upload::Frame>().swap(frames);

@@ -124,7 +124,12 @@ void composePanel(const uint16_t* tile, uint16_t* panel) {
   }
 }
 
-void reducePalette(std::vector<std::vector<uint16_t>>& frames, int maxColors) {
+void reducePalette(std::vector<std::vector<uint16_t>>& frames, int maxColors,
+                   const std::vector<uint16_t>& protectedColors) {
+  auto isProtected = [&](uint16_t c) {
+    return std::find(protectedColors.begin(), protectedColors.end(), c) != protectedColors.end();
+  };
+
   std::vector<ColorCount> entries;
   for (const auto& frame : frames) {
     for (uint16_t c : frame) {
@@ -140,12 +145,12 @@ void reducePalette(std::vector<std::vector<uint16_t>>& frames, int maxColors) {
   for (const auto& e : entries) originals.push_back(e.color);
   std::vector<std::pair<uint16_t, uint16_t>> merges;  // dropped -> kept
 
-  // Merge the pair with the lowest weighted cost (Ward-style); rare but distinct colors survive.
   while ((int)entries.size() > maxColors) {
-    size_t bi = 0, bj = 1;
+    size_t bi = 0, bj = 0;
     double bestCost = 1e30;
     for (size_t i = 0; i < entries.size(); i++) {
       for (size_t j = i + 1; j < entries.size(); j++) {
+        if (isProtected(entries[i].color) && isProtected(entries[j].color)) continue;
         double ci = entries[i].count, cj = entries[j].count;
         double cost = (double)distanceSq(entries[i].color, entries[j].color) * ci * cj / (ci + cj);
         if (cost < bestCost) {
@@ -155,8 +160,19 @@ void reducePalette(std::vector<std::vector<uint16_t>>& frames, int maxColors) {
         }
       }
     }
-    size_t keep = entries[bi].count >= entries[bj].count ? bi : bj;
-    size_t drop = keep == bi ? bj : bi;
+    if (bestCost >= 1e30) break;  // only protected colors left
+
+    size_t keep, drop;
+    if (isProtected(entries[bi].color)) {
+      keep = bi;
+      drop = bj;
+    } else if (isProtected(entries[bj].color)) {
+      keep = bj;
+      drop = bi;
+    } else {
+      keep = entries[bi].count >= entries[bj].count ? bi : bj;
+      drop = keep == bi ? bj : bi;
+    }
     merges.push_back({entries[drop].color, entries[keep].color});
     entries[keep].count += entries[drop].count;
     entries.erase(entries.begin() + drop);

@@ -23,7 +23,8 @@ void downscaleDetail(const uint16_t* src32, uint16_t* dst16,
 // Left: tile, right: mirrored tile, middle 32 columns: background.
 void composePanel(const uint16_t* tile16, uint16_t* panel64x16);
 
-// Merges colors across all frames until at most maxColors remain.
-void reducePalette(std::vector<std::vector<uint16_t>>& frames, int maxColors);
+// Merges colors until at most maxColors remain. Protected colors are never dropped.
+void reducePalette(std::vector<std::vector<uint16_t>>& frames, int maxColors,
+                   const std::vector<uint16_t>& protectedColors = {});
 
 }  // namespace bot

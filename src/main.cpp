@@ -101,7 +101,7 @@ void setup() {
   program::add(SLOT_MADITA, false);
 #endif
   program::add(SLOT_TRAIN, true);
-  program::add(SLOT_BOT, false);
+  program::add(SLOT_BOT, true);
   program::apply();
 }
 
@@ -122,7 +122,11 @@ void loop() {
       break;
     }
 
+    Serial.printf("[job] %s start free=%u max=%u\n", job.name,
+                  (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
     bool ok = device::ensureWifi() && job.run();
+    Serial.printf("[job] %s end free=%u max=%u\n", job.name,
+                  (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
     if (ok && job.slot) ok = program::show(job.slot);
     if (!ok) Serial.printf("[job] %s failed\n", job.name);
     job.nextRun = millis() + (ok ? job.interval : RETRY_INTERVAL_MS);

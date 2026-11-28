@@ -35,6 +35,7 @@ constexpr SmallGlyph SMALL_GLYPHS[] = {
     {':', {0b000, 0b010, 0b000, 0b010, 0b000}},
     {'+', {0b000, 0b010, 0b111, 0b010, 0b000}},
     {'-', {0b000, 0b000, 0b111, 0b000, 0b000}},
+    {'.', {0b000, 0b000, 0b000, 0b000, 0b010}},
 };
 
 const SmallGlyph* findGlyph(char ch) {
