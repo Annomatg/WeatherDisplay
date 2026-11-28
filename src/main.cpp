@@ -99,7 +99,9 @@ void loop() {
   for (Job& job : jobs) {
     if ((int32_t)(now - job.nextRun) >= 0) {
       bool ok = device::ensureWifi() && job.run();
-      Serial.printf("[job] %s %s\n", job.name, ok ? "ok" : "fehlgeschlagen");
+      if (!ok)
+        Serial.printf("[job] %s %s\n", job.name, "fehlgeschlagen");
+        
       job.nextRun = millis() + (ok ? job.interval : RETRY_INTERVAL_MS);
       break;  // pro Durchlauf nur ein Job (Heap schonen)
     }
