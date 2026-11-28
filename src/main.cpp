@@ -88,7 +88,7 @@ void syncTime() {
   Serial.println(untis::timeValid() ? "NTP ok" : "NTP Timeout");
 }
 
-#define CLEAR_PANEL_ON_BOOT 0   // nach einem Lauf wieder auf 0 setzen
+#define CLEAR_PANEL_ON_BOOT 1   // nach einem Lauf wieder auf 0 setzen
 
 void setup() {
   Serial.begin(115200);
