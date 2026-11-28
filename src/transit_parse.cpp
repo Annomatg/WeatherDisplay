@@ -1,9 +1,8 @@
 #include "transit_parse.h"
 
+#include <Arduino.h>  // firmware only file, not part of the preview build
 #include <ArduinoJson.h>
-#include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 
 namespace transit {
 namespace {
@@ -30,6 +29,8 @@ bool directionMatches(JsonObjectConst servingLine, const char* part) {
   return strcasestr(servingLine["direction"] | "", part) != nullptr;
 }
 
+}  // namespace
+
 void buildFilter(JsonDocument& filter) {
   JsonObject f = filter["departureList"][0].to<JsonObject>();
   f["dateTime"]["hour"] = true;
@@ -41,15 +42,9 @@ void buildFilter(JsonDocument& filter) {
   f["realtimeTripStatus"] = true;
 }
 
-template <typename Input>
-Departure parseImpl(Input& input, const Query& query) {
+Departure parseDeparture(const JsonDocument& doc, const Query& query) {
   Departure best;
-  JsonDocument filter;
-  buildFilter(filter);
-  JsonDocument doc;
-  if (deserializeJson(doc, input, DeserializationOption::Filter(filter))) return best;
-
-  int bestDiff = 11;  // +-10 minutes tolerance
+  int bestDiff = 11;
   const int target = query.targetHour * 60 + query.targetMinute;
   for (JsonObjectConst dep : doc["departureList"].as<JsonArrayConst>()) {
     JsonObjectConst sl = dep["servingLine"];
@@ -77,10 +72,5 @@ Departure parseImpl(Input& input, const Query& query) {
   }
   return best;
 }
-
-}  // namespace
-
-Departure parseDeparture(Stream& json, const Query& query) { return parseImpl(json, query); }
-Departure parseDeparture(const char* json, const Query& query) { return parseImpl(json, query); }
 
 }  // namespace transit

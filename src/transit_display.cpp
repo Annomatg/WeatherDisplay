@@ -1,15 +1,13 @@
 #include "transit_display.h"
 
 #include <Arduino.h>
-#include <HTTPClient.h>
-#include <WiFi.h>
-#include <WiFiClientSecure.h>
 #include <time.h>
 #include <vector>
 
 #include "device_setup.h"
 #include "gif_upload.h"
 #include "transit_render.h"
+#include "http_json.h"
 
 namespace transit {
 
@@ -35,25 +33,20 @@ bool sameAsLast(int slot, const Departure& d) {
 }
 
 bool fetch(const Trip& trip, Departure& out) {
-  WiFiClientSecure secure;
-  secure.setInsecure();
-  HTTPClient http;
-  http.useHTTP10(true);  // no chunked encoding, safe for streaming into ArduinoJson
   String url = String("https://openservice.vrr.de/openservice/XML_DM_REQUEST?outputFormat=JSON"
-                      "&language=de&type_dm=stop&mode=direct&useRealtime=1&limit=30&name_dm=") +
+                      "&language=de&type_dm=stop&mode=direct&useRealtime=1&limit=20&name_dm=") +
                trip.stopId;
-  if (!http.begin(secure, url)) return false;
-  http.setTimeout(10000);
 
-  int status = http.GET();
-  if (status != 200) {
-    Serial.printf("[transit] HTTP status %d\n", status);
-    http.end();
-    return false;
-  }
+  JsonDocument filter;
+  buildFilter(filter);
+  JsonDocument doc;
+  http_json::Options options;
+  options.tag = "transit";
+  if (!http_json::request(url.c_str(), options, filter, doc)) return false;
+
   Query query{trip.line, trip.directionPart, trip.hour, trip.minute};
-  out = parseDeparture(http.getStream(), query);
-  http.end();
+  out = parseDeparture(doc, query);
+  Serial.printf("[transit] departures in response: %u\n", (unsigned)doc["departureList"].size());
   return true;
 }
 

@@ -55,6 +55,7 @@ struct Job {
 Job jobs[] = {
     {"weather", WEATHER_INTERVAL_MS, 0, runWeather},
     {"ronja", SCHOOL_INTERVAL_MS, 0, runRonja},
+    {"train", TRANSIT_INTERVAL_MS, 0, runTrain},
 #ifdef MADITA_USER
     {"madita", SCHOOL_INTERVAL_MS, 0, runMadita},
 #endif
@@ -87,6 +88,7 @@ void setup() {
 #ifdef MADITA_USER
     SLOT_MADITA,
 #endif
+    SLOT_TRAIN,
   };
   Serial.println(panel::setProgramList(program, sizeof(program)) ? "programlist ok"
                                                               : "programlist failed");
