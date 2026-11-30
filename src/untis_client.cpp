@@ -139,7 +139,7 @@ bool login(Account& a) {
   return true;
 }
 
-enum class DayResult { Error, NoLessons, Ok };
+enum class DayResult { Error, NoLessons, AllCancelled, Ok };
 
 DayResult fetchDay(const Account& a, const tm& day, char* start, char* end,
                    bool& startCancelled, bool& endCancelled) {
@@ -217,7 +217,13 @@ DayResult fetchDay(const Account& a, const tm& day, char* start, char* end,
   }
   startCancelled = start[0] && strcmp(start, planStart) != 0;
   endCancelled = end[0] && strcmp(end, planEnd) != 0;
-  return start[0] ? DayResult::Ok : DayResult::NoLessons;
+  if (start[0]) return DayResult::Ok;
+  if (planEnd[0]) {
+    // Lessons exist but all are cancelled: hand over the planned end of the day
+    strlcpy(end, planEnd, 6);
+    return DayResult::AllCancelled;
+  }
+  return DayResult::NoLessons;  // no timetable entries at all (weekend, holiday)
 }
 
 }  // namespace
@@ -244,22 +250,30 @@ bool nextSchoolStart(Account& a, SchoolStart& out, int maxDays) {
     time_t t = now + (time_t)i * 86400;
     tm day;
     localtime_r(&t, &day);
-    if (day.tm_wday == 0 || day.tm_wday == 6) continue;  // Wochenende
+    if (day.tm_wday == 0 || day.tm_wday == 6) continue;  // weekend
 
     char s[6], e[6];
     bool sc = false, ec = false;
     DayResult r = fetchDay(a, day, s, e, sc, ec);
     if (r == DayResult::Error) return false;
-    if (r == DayResult::NoLessons) {
-      if (i == 0) continue;  // today without lessons: look at the next school day
-      // Next school day has no lessons (all cancelled or holiday): show it as free
+
+    if (i == 0) {
+      // Today without any timetable entries: look at the next school day
+      if (r == DayResult::NoLessons) continue;
+      // Today cancelled and the planned school day is over: next school day
+      if (r == DayResult::AllCancelled && strncmp(nowHM, e, 5) >= 0) continue;
+    }
+
+    if (r == DayResult::NoLessons || r == DayResult::AllCancelled) {
+      // Cancelled day: show it as free (for today until the planned end)
       out = SchoolStart();
       out.valid = false;
-      out.isToday = false;
+      out.isToday = (i == 0);
       strftime(out.date, sizeof(out.date), "%Y-%m-%d", &day);
       return true;
     }
-    if (i == 0 && strncmp(nowHM, e, 5) >= 0) continue;  // Schultag schon vorbei
+
+    if (i == 0 && strncmp(nowHM, e, 5) >= 0) continue;  // school day already over
 
     out.valid = true;
     out.isToday = (i == 0);
