@@ -10,6 +10,8 @@
 #include <vector>
 
 #include "calendar_render.h"
+#include "dwd_format.h"
+#include "dwd_render.h"
 #include "gif_encoder.h"
 #include "school_display.h"
 #include "weather_render.h"
@@ -92,6 +94,18 @@ void addCalendar(std::vector<TestCase>& cases, const char* name, calendar::Kind 
                    }});
 }
 
+// Builds the item like dwd::parseWorst does, from raw Bright Sky field values.
+void addDwd(std::vector<TestCase>& cases, const char* name, const char* severity, int eventCode,
+            const char* event, const char* onset, const char* expires, const char* now) {
+  dwd::Item item;
+  item.level = dwd::levelOf(severity);
+  item.icon = dwd::iconOf(eventCode);
+  snprintf(item.event, sizeof(item.event), "%s", event);
+  dwd::formatWindow(onset, expires, now, item.window, sizeof(item.window));
+  cases.push_back({std::string("dwd_") + name, dwd::frameCount(item), dwd::FRAME_DELAY_CS,
+                   [item](GFXcanvas16& c, int phase) { dwd::render(c, item, phase); }});
+}
+
 std::vector<TestCase> buildCases() {
   std::vector<TestCase> cases;
 
@@ -146,6 +160,27 @@ std::vector<TestCase> buildCases() {
   addCalendar(cases, "holiday", Kind::Holiday, "Fr", "Erster Weihnachtstag");
   addCalendar(cases, "umlaut", Kind::Event, "Mi", "Müll Straße Äpfel");
   addCalendar(cases, "long_line1", Kind::Event, "Morgen 09:30", "Zahnarzt");
+
+  // DWD alerts, "now" is Monday 2026-11-30 12:00
+  const char* now = "2026-11-30T12:00";
+  addDwd(cases, "frost_minor", "minor", 22, "FROST", "2026-11-30T19:00:00+01:00",
+         "2026-12-01T11:00:00+01:00", now);
+  addDwd(cases, "wind_moderate", "moderate", 51, "WINDBÖEN", "2026-11-30T08:00:00+01:00",
+         "2026-11-30T18:00:00+01:00", now);
+  addDwd(cases, "storm_severe", "severe", 53, "SCHWERE STURMBÖEN", "2026-11-30T10:00:00+01:00",
+         "2026-12-01T06:00:00+01:00", now);
+  addDwd(cases, "thunder_extreme", "extreme", 46,
+         "EXTREM HEFTIGES GEWITTER mit ORKANBÖEN und HAGEL", "2026-11-30T11:00:00+01:00",
+         "2026-11-30T16:00:00+01:00", now);
+  addDwd(cases, "rain_upcoming", "moderate", 63, "DAUERREGEN", "2026-12-01T06:00:00+01:00",
+         "2026-12-02T06:00:00+01:00", now);
+  addDwd(cases, "snow", "moderate", 71, "SCHNEEFALL", "2026-11-30T09:00:00+01:00",
+         "2026-11-30T21:00:00+01:00", now);
+  addDwd(cases, "fog", "moderate", 59, "NEBEL", "2026-11-30T05:00:00+01:00",
+         "2026-11-30T13:00:00+01:00", now);
+  addDwd(cases, "heat", "severe", 247, "HITZE", "2026-11-30T11:00:00+01:00",
+         "2026-11-30T19:00:00+01:00", now);
+  addDwd(cases, "unknown_code", "moderate", 999, "TEST", "", "", now);
 
   return cases;
 }
