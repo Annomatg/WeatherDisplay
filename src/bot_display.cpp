@@ -154,7 +154,7 @@ bool download(const String& id, std::vector<uint8_t>& out) {
   int size = http.getSize();  // -1 when chunked
   if (size > (int)MAX_DOWNLOAD_BYTES || ESP.getMaxAllocHeap() < MIN_HEAP_DOWNLOAD) {
     LOG_PRINTF("[bot] too big or low heap: size=%d max=%u\n", size,
-                  (unsigned)ESP.getMaxAllocHeap());
+                (unsigned)ESP.getMaxAllocHeap());
     http.end();
     return false;
   }
@@ -251,6 +251,8 @@ bool buildFrames(const std::vector<uint8_t>& data, std::vector<gif_upload::Frame
 
 void setOverlay(OverlayFn fn) { overlay = fn; }
 
+void invalidate() { lastUploadedDay = 0; }
+
 bool update(uint8_t slot) {
   uint32_t today = todayKey();
   if (today == 0) {
@@ -274,7 +276,7 @@ bool update(uint8_t slot) {
     }
 
     LOG_PRINTF("[bot] before decode: free=%u max=%u\n", (unsigned)ESP.getFreeHeap(),
-                  (unsigned)ESP.getMaxAllocHeap());
+                (unsigned)ESP.getMaxAllocHeap());
     if (ESP.getFreeHeap() < MIN_FREE_HEAP_DECODE) {
       LOG_PRINTLN("[bot] not enough heap to decode, retry later");
       return false;
