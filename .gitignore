@@ -4,4 +4,5 @@
 .vscode/launch.json
 .vscode/ipch
 include/secrets.h
-build/*
+build/*__pycache__/
+.pytest_cache/
