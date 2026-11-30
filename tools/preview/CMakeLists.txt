@@ -45,6 +45,8 @@ add_executable(preview
   ${FIRMWARE_SRC}/calendar_render.cpp
   ${FIRMWARE_SRC}/frost_render.cpp
   ${FIRMWARE_SRC}/frost_rule.cpp
+  ${FIRMWARE_SRC}/dwd_render.cpp
+  ${FIRMWARE_SRC}/dwd_format.cpp
   "${GFX_DIR}/Adafruit_GFX.cpp"
 )
 

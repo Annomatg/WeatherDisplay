@@ -13,6 +13,7 @@
 #include "bot_display.h"
 #include "calendar_display.h"
 #include "frost_display.h"
+#include "dwd_display.h"
 #include "log.h"
 
 constexpr uint32_t WEATHER_INTERVAL_MS = 10UL * 60UL * 1000UL;
@@ -22,6 +23,7 @@ constexpr uint32_t TRANSIT_INTERVAL_MS = 2UL * 60UL * 1000UL;
 constexpr uint32_t BOT_INTERVAL_MS = 30UL * 60UL * 1000UL;
 constexpr uint32_t CALENDAR_INTERVAL_MS = 30UL * 60UL * 1000UL;
 constexpr uint32_t FROST_INTERVAL_MS = 60UL * 60UL * 1000UL;
+constexpr uint32_t DWD_INTERVAL_MS = 15UL * 60UL * 1000UL;
 
 constexpr uint8_t SLOT_WEATHER = 1;
 constexpr uint8_t SLOT_RONJA = 2;
@@ -32,6 +34,7 @@ constexpr uint8_t SLOT_BOT = 6;
 constexpr uint8_t SLOT_CALENDAR = 7;  // uses 7..10
 constexpr uint8_t SLOT_CALENDAR_LAST = 10;
 constexpr uint8_t SLOT_FROST = 12;
+constexpr uint8_t SLOT_DWD = 11;
 
 untis::Account ronja("ronja", RONJA_HOST, RONJA_SCHOOL, RONJA_USER, RONJA_SECRET);
 #ifdef MADITA_USER
@@ -63,6 +66,8 @@ bool runCalendar() { return calendar::update(SLOT_CALENDAR); }
 
 bool runFrost() { return frost::update(SLOT_FROST); }
 
+bool runDwd() { return dwd::update(SLOT_DWD); }
+
 struct Job {
   const char* name;
   uint32_t interval;
@@ -86,6 +91,7 @@ Job jobs[] = {
     {"bot", BOT_INTERVAL_MS, 0, runBot, SLOT_BOT, nullptr, nullptr},
     {"calendar", CALENDAR_INTERVAL_MS, 0, runCalendar, 0, nullptr, nullptr},
     {"frost", FROST_INTERVAL_MS, 0, runFrost, 0, nullptr, nullptr},  // shows/hides its slot itself
+    {"dwd", DWD_INTERVAL_MS, 0, runDwd, 0, nullptr, nullptr},  // shows/hides its slot itself
 };
 
 void syncTime() {
@@ -132,6 +138,7 @@ void leaveNight() {
   school::invalidate();
   bot::invalidate();
   frost::invalidate();
+  dwd::invalidate();
   LOG_PRINTLN("[night] wake up, refreshing all jobs");
 }
 
@@ -155,9 +162,11 @@ void setup() {
     panel::deleteSlot(SLOT_CALENDAR + i);
   }
   panel::deleteSlot(SLOT_FROST);
+  panel::deleteSlot(SLOT_DWD);
 
   program::add(SLOT_WEATHER, false);
   program::add(SLOT_FORECAST, false);
+  program::add(SLOT_DWD, true);  // alerts right after the weather
   program::add(SLOT_FROST, true);  // garden frost right after the weather
   program::add(SLOT_RONJA, false);
 #ifdef MADITA_USER
