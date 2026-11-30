@@ -16,6 +16,10 @@
 
 #ifdef TANKERKOENIG_API_KEY  // optional feature, see secrets.example.h
 
+#ifndef FUEL_STATION_ID
+#error "TANKERKOENIG_API_KEY is set, but FUEL_STATION_ID is missing in secrets.h (see secrets.example.h)"
+#endif
+
 namespace fuel {
 
 namespace {
