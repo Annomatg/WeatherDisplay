@@ -17,3 +17,8 @@
 #define MADITA_SCHOOL "other-school"
 #define MADITA_USER "vorname-nachname"
 #define MADITA_SECRET "YOUR_16_CHAR_SECRET"
+
+// Optional: Tankerkoenig E5-Preis (Key: https://creativecommons.tankerkoenig.de)
+// Tankstellen-ID einmalig ermitteln: python tools/fuel/find_stations.py
+#define TANKERKOENIG_API_KEY "00000000-0000-0000-0000-000000000000"
+#define FUEL_STATION_ID "a16d5bfa-0800-c8e6-b21e-268dcd70178c"
