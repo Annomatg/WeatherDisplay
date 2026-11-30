@@ -89,6 +89,45 @@ void syncTime() {
   LOG_PRINTLN(untis::timeValid() ? "NTP ok" : "NTP Timeout");
 }
 
+constexpr int NIGHT_START_HOUR = 23;  // panel off from this hour (inclusive)
+constexpr int NIGHT_END_HOUR = 6;     // panel on again from this hour (inclusive)
+constexpr uint32_t NIGHT_POLL_MS = 30UL * 1000UL;
+
+bool nightActive = false;
+uint32_t nightRetryAt = 0;
+
+bool isNightTime() {
+  if (!untis::timeValid()) return false;  // assume day until the clock is synced
+  time_t t = time(nullptr);
+  struct tm local;
+  localtime_r(&t, &local);
+  return local.tm_hour >= NIGHT_START_HOUR || local.tm_hour < NIGHT_END_HOUR;
+}
+
+void enterNight() {
+  if (nightActive) return;
+  if ((int32_t)(millis() - nightRetryAt) < 0) return;
+  if (panel::clearAll()) {
+    program::reset();
+    nightActive = true;
+    LOG_PRINTLN("[night] panel cleared");
+  } else {
+    nightRetryAt = millis() + RETRY_INTERVAL_MS;
+    LOG_PRINTLN("[night] clear failed, retrying");
+  }
+}
+
+void leaveNight() {
+  if (!nightActive) return;
+  nightActive = false;
+  uint32_t now = millis();
+  for (Job& job : jobs) job.nextRun = now;  // refresh everything right away
+  transit::invalidate(SLOT_TRAIN);
+  school::invalidate();
+  bot::invalidate();
+  LOG_PRINTLN("[night] wake up, refreshing all jobs");
+}
+
 #define CLEAR_PANEL_ON_BOOT 0   // nach einem Lauf wieder auf 0 setzen
 
 void setup() {
@@ -122,6 +161,13 @@ void setup() {
 }
 
 void loop() {
+  if (isNightTime()) {
+    enterNight();
+    delay(NIGHT_POLL_MS);
+    return;
+  }
+  leaveNight();
+
   uint32_t now = millis();
   for (Job& job : jobs) {
     if ((int32_t)(now - job.nextRun) < 0) continue;
