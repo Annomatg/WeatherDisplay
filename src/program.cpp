@@ -75,4 +75,8 @@ bool hide(uint8_t slot) {
   return true;
 }
 
+void reset() {
+  for (int i = 0; i < entryCount; i++) entries[i].listed = false;
+}
+
 }  // namespace program

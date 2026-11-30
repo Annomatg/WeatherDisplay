@@ -12,4 +12,7 @@ void setOverlay(OverlayFn fn);
 // Uploads the bot of the day to the slot. Returns true if already uploaded today.
 bool update(uint8_t slot);
 
+// Forces a new upload on the next update (e.g. after panel clear). Keeps today's bot id.
+void invalidate();
+
 }  // namespace bot

@@ -24,4 +24,7 @@ void render(GFXcanvas16& canvas, const untis::SchoolStart& info, char initial, u
 // Nothing is sent if the result is unchanged since the last upload.
 bool update(untis::Account& account, char initial, uint16_t color, uint8_t slot);
 
+// Forgets the last uploaded data so the next update uploads again (e.g. after panel clear).
+void invalidate();
+
 }

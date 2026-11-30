@@ -71,4 +71,8 @@ bool update(untis::Account& account, char initial, uint16_t color, uint8_t slot)
   return ok;
 }
 
+void invalidate() {
+  for (int i = 0; i < MAX_SLOTS; i++) haveLast[i] = false;
+}
+
 }  // namespace school
