@@ -59,16 +59,20 @@ bool upload(const std::vector<uint8_t>& gif, uint8_t slot) {
       LOG_PRINTLN("GIF write failed");
       return false;
     }
+    const bool lastWindow = pos + n >= total;
     int ack = device::waitAck(5000);
+#ifdef NO_PANEL
+    // Simulate the real panel: partial windows ack 1, final window ack 3
+    ack = lastWindow ? 3 : 1;
+#endif
     LOG_PRINTF("Window %d: %u bytes, ack %d, type %02X\n", window, (unsigned)n, ack, device::lastAckType());
 
     if (ack < 0) return false;
-    const bool lastWindow = pos + n >= total;
     if (!lastWindow && ack != 1) {
       LOG_PRINTLN("[gif] unexpected ack for partial chunk");
       return false;
     }
-
+    
     pos += n;
     window++;
   }
