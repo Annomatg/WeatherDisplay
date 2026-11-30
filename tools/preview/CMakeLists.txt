@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(FIRMWARE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 set(FIRMWARE_SRC ${FIRMWARE_ROOT}/src)
+set(FIRMWARE_INCLUDE ${FIRMWARE_ROOT}/include)
 
 # Prefer the Adafruit GFX copy PlatformIO already downloaded for the firmware build.
 set(GFX_PIO_DIR "${FIRMWARE_ROOT}/.pio/libdeps/esp32-c3-devkitm-1/Adafruit GFX Library/src")
@@ -44,6 +45,7 @@ target_include_directories(preview PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/shim
   "${GFX_DIR}"
   ${FIRMWARE_SRC}
+  ${FIRMWARE_INCLUDE}
 )
 
 target_compile_definitions(preview PRIVATE ARDUINO=100 PREVIEW_BUILD=1)
