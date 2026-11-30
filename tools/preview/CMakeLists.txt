@@ -22,7 +22,12 @@ else()
     SOURCE_SUBDIR none
   )
   FetchContent_MakeAvailable(adafruit_gfx)
-  set(GFX_DIR "${adafruit_gfx_SOURCE_DIR}")
+  # Newer library versions keep the sources in src/
+  if(EXISTS "${adafruit_gfx_SOURCE_DIR}/src/Adafruit_GFX.cpp")
+    set(GFX_DIR "${adafruit_gfx_SOURCE_DIR}/src")
+  else()
+    set(GFX_DIR "${adafruit_gfx_SOURCE_DIR}")
+  endif()
 endif()
 
 if(NOT EXISTS "${GFX_DIR}/Adafruit_GFX.cpp")
@@ -38,6 +43,8 @@ add_executable(preview
   ${FIRMWARE_SRC}/gif_encoder.cpp
   ${FIRMWARE_SRC}/pixel_font.cpp
   ${FIRMWARE_SRC}/calendar_render.cpp
+  ${FIRMWARE_SRC}/frost_render.cpp
+  ${FIRMWARE_SRC}/frost_rule.cpp
   "${GFX_DIR}/Adafruit_GFX.cpp"
 )
 

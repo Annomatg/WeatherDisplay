@@ -5,3 +5,5 @@
 .vscode/ipch
 include/secrets.h
 build/*
+__pycache__/
+.pytest_cache/

@@ -10,6 +10,8 @@
 #include <vector>
 
 #include "calendar_render.h"
+#include "frost_render.h"
+#include "frost_rule.h"
 #include "gif_encoder.h"
 #include "school_display.h"
 #include "weather_render.h"
@@ -92,6 +94,22 @@ void addCalendar(std::vector<TestCase>& cases, const char* name, calendar::Kind 
                    }});
 }
 
+// Runs the frost rule on a 12 hour night (20:00 .. 07:00) and adds the panel only if it fires.
+void addFrost(std::vector<TestCase>& cases, const char* name, int month,
+              const std::vector<float>& nightTemps) {
+  std::vector<frost::HourPoint> points;
+  for (size_t i = 0; i < nightTemps.size(); i++) {
+    points.push_back({month, static_cast<int>((frost::NIGHT_START_HOUR + i) % 24), nightTemps[i]});
+  }
+  frost::Item item;
+  const bool fires = frost::isFullFrostNight(points.data(), static_cast<int>(points.size()), 0,
+                                             item.minTemperature);
+  std::cout << "[frost] " << name << ": " << (fires ? "warning" : "no warning") << "\n";
+  if (!fires) return;
+  cases.push_back({std::string("frost_") + name, frost::frameCount(item), frost::FRAME_DELAY_CS,
+                   [item](GFXcanvas16& c, int phase) { frost::render(c, item, phase); }});
+}
+
 std::vector<TestCase> buildCases() {
   std::vector<TestCase> cases;
 
@@ -146,6 +164,14 @@ std::vector<TestCase> buildCases() {
   addCalendar(cases, "holiday", Kind::Holiday, "Fr", "Erster Weihnachtstag");
   addCalendar(cases, "umlaut", Kind::Event, "Mi", "Müll Straße Äpfel");
   addCalendar(cases, "long_line1", Kind::Event, "Morgen 09:30", "Zahnarzt");
+
+  // Garden frost: only nights completely below 0 in November and March show a panel
+  addFrost(cases, "nov_minus4", 11, {-0.5f, -1, -1.5f, -2, -2.5f, -3, -3.5f, -4, -3.8f, -3, -2, -1});
+  addFrost(cases, "mar_minus0_3", 3, {-0.1f, -0.2f, -0.3f, -0.3f, -0.3f, -0.3f, -0.2f, -0.2f, -0.2f,
+                                       -0.1f, -0.1f, -0.1f});
+  addFrost(cases, "nov_minus12", 11, {-8, -9, -10, -11, -12, -12, -11.6f, -11, -10, -9, -8, -7});
+  addFrost(cases, "nov_one_hour_above", 11, {0.2f, -1, -2, -3, -4, -4, -4, -4, -3, -2, -1, -1});
+  addFrost(cases, "dec_minus5", 12, {-5, -5, -5, -5, -5, -5, -5, -5, -5, -5, -5, -5});
 
   return cases;
 }
