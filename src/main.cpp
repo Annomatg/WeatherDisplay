@@ -14,6 +14,7 @@
 #include "calendar_display.h"
 #include "frost_display.h"
 #include "dwd_display.h"
+#include "fuel_display.h"
 #include "log.h"
 
 constexpr uint32_t WEATHER_INTERVAL_MS = 10UL * 60UL * 1000UL;
@@ -35,6 +36,7 @@ constexpr uint8_t SLOT_CALENDAR = 7;  // uses 7..10
 constexpr uint8_t SLOT_CALENDAR_LAST = 10;
 constexpr uint8_t SLOT_FROST = 12;
 constexpr uint8_t SLOT_DWD = 11;
+constexpr uint8_t SLOT_FUEL = 13;
 
 untis::Account ronja("ronja", RONJA_HOST, RONJA_SCHOOL, RONJA_USER, RONJA_SECRET);
 #ifdef MADITA_USER
@@ -68,6 +70,10 @@ bool runFrost() { return frost::update(SLOT_FROST); }
 
 bool runDwd() { return dwd::update(SLOT_DWD); }
 
+#ifdef TANKERKOENIG_API_KEY
+bool runFuel() { return fuel::update(SLOT_FUEL); }
+#endif
+
 struct Job {
   const char* name;
   uint32_t interval;
@@ -76,6 +82,7 @@ struct Job {
   uint8_t slot;            // 0 = job has no own slot
   bool (*active)();        // nullptr = always active
   void (*onHide)();        // optional cleanup, e.g. reset the change cache
+  uint32_t (*nextDelayMs)();  // optional (omitted = nullptr), replaces `interval` after success
 };
 
 bool trainActive() { return transit::isActive(TRAIN_TRIP); }
@@ -92,6 +99,10 @@ Job jobs[] = {
     {"calendar", CALENDAR_INTERVAL_MS, 0, runCalendar, 0, nullptr, nullptr},
     {"frost", FROST_INTERVAL_MS, 0, runFrost, 0, nullptr, nullptr},  // shows/hides its slot itself
     {"dwd", DWD_INTERVAL_MS, 0, runDwd, 0, nullptr, nullptr},  // shows/hides its slot itself
+#ifdef TANKERKOENIG_API_KEY
+    // hourly at a random odd minute (Tankerkoenig asks to avoid round times)
+    {"fuel", 0, 0, runFuel, 0, nullptr, nullptr, fuel::msUntilNextRun},
+#endif
 };
 
 void syncTime() {
@@ -139,6 +150,9 @@ void leaveNight() {
   bot::invalidate();
   frost::invalidate();
   dwd::invalidate();
+#ifdef TANKERKOENIG_API_KEY
+  fuel::invalidate();
+#endif
   LOG_PRINTLN("[night] wake up, refreshing all jobs");
 }
 
@@ -163,6 +177,10 @@ void setup() {
   }
   panel::deleteSlot(SLOT_FROST);
   panel::deleteSlot(SLOT_DWD);
+#ifdef TANKERKOENIG_API_KEY
+  panel::deleteSlot(SLOT_FUEL);
+  fuel::begin();
+#endif
 
   program::add(SLOT_WEATHER, false);
   program::add(SLOT_FORECAST, false);
@@ -173,6 +191,9 @@ void setup() {
   program::add(SLOT_MADITA, false);
 #endif
   program::add(SLOT_TRAIN, true);
+#ifdef TANKERKOENIG_API_KEY
+  program::add(SLOT_FUEL, true);
+#endif
   program::add(SLOT_BOT, true);
   for (int i = 0; i < calendar::MAX_ITEMS; i++) program::add(SLOT_CALENDAR + i, true);
   program::apply();
@@ -209,7 +230,9 @@ void loop() {
                   (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
     if (ok && job.slot) ok = program::show(job.slot);
     if (!ok) LOG_PRINTF("[job] %s failed\n", job.name);
-    job.nextRun = millis() + (ok ? job.interval : RETRY_INTERVAL_MS);
+    uint32_t next = RETRY_INTERVAL_MS;
+    if (ok) next = job.nextDelayMs ? job.nextDelayMs() : job.interval;
+    job.nextRun = millis() + next;
     break;  // one job per pass to save heap
   }
   delay(1000);
