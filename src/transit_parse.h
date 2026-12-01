@@ -7,9 +7,6 @@
 namespace transit {
 
 #ifndef PREVIEW_BUILD
-void buildFilter(JsonDocument& filter);
-Departure parseDeparture(const JsonDocument& doc, const Query& query);
-
 // Filter and parser for the compact Apps Script response.
 void buildResultFilter(JsonDocument& filter);
 

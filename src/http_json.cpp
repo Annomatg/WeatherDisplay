@@ -85,6 +85,7 @@ class ChunkedStream : public Stream {
 };
 
 constexpr int SMALL_RESPONSE_LIMIT = 24000;
+constexpr uint32_t CHUNKED_STRING_MIN_HEAP = 49152;  // largest free block needed for getString
 
 }  // namespace
 
@@ -122,9 +123,17 @@ bool request(const char* url, const Options& options, const JsonDocument& filter
 
   const bool fitsInMemory =
       size > 0 && (uint32_t)size + 16384 < (uint32_t)ESP.getMaxAllocHeap();
-  if (!chunked && (size > 0 && size < SMALL_RESPONSE_LIMIT || fitsInMemory)) {
+  const bool loadAsString =
+      (!chunked && ((size > 0 && size < SMALL_RESPONSE_LIMIT) || fitsInMemory)) ||
+      (chunked && ESP.getMaxAllocHeap() > CHUNKED_STRING_MIN_HEAP);
+
+  if (loadAsString) {
     String payload = http.getString();
     err = deserializeJson(out, payload, DeserializationOption::Filter(filter));
+    if (!err && out.isNull()) {
+      LOG_PRINTF("[%s] empty result, payload %u bytes: %.80s\n", options.tag,
+                 (unsigned)payload.length(), payload.c_str());
+    }
   } else {
     WiFiClient& raw = http.getStream();
     uint32_t waitStart = millis();

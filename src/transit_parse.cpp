@@ -3,6 +3,7 @@
 #include <Arduino.h>  // firmware only file, not part of the preview build
 #include <ArduinoJson.h>
 #include <string.h>
+#include "log.h"
 
 namespace transit {
 namespace {
@@ -31,54 +32,14 @@ bool directionMatches(JsonObjectConst servingLine, const char* part) {
 
 }  // namespace
 
-void buildFilter(JsonDocument& filter) {
-  JsonObject f = filter["departureList"][0].to<JsonObject>();
-  f["dateTime"]["hour"] = true;
-  f["dateTime"]["minute"] = true;
-  f["servingLine"]["symbol"] = true;
-  f["servingLine"]["number"] = true;
-  f["servingLine"]["direction"] = true;
-  f["servingLine"]["delay"] = true;
-  f["realtimeTripStatus"] = true;
-}
-
-Departure parseDeparture(const JsonDocument& doc, const Query& query) {
-  Departure best;
-  int bestDiff = 11;
-  const int target = query.targetHour * 60 + query.targetMinute;
-  for (JsonObjectConst dep : doc["departureList"].as<JsonArrayConst>()) {
-    JsonObjectConst sl = dep["servingLine"];
-    if (!lineMatches(sl, query.line) || !directionMatches(sl, query.directionPart)) continue;
-
-    int hour = atoi(dep["dateTime"]["hour"] | "-1");
-    int minute = atoi(dep["dateTime"]["minute"] | "-1");
-    int diff = abs(hour * 60 + minute - target);
-    if (diff >= bestDiff) continue;
-    bestDiff = diff;
-
-    best = Departure();
-    best.plannedHour = hour;
-    best.plannedMinute = minute;
-    const char* delayText = sl["delay"] | "";
-    const char* tripStatus = dep["realtimeTripStatus"] | "";
-    if (strcmp(delayText, "-9999") == 0 || strcasestr(tripStatus, "CANCEL")) {
-      best.status = Status::Cancelled;
-    } else if (*delayText == '\0') {
-      best.status = Status::Unknown;
-    } else {
-      best.delayMinutes = atoi(delayText);
-      best.status = best.delayMinutes > 0 ? Status::Delayed : Status::OnTime;
-    }
-  }
-  return best;
-}
-
 void buildResultFilter(JsonDocument& filter) {
   filter["status"] = true;
   filter["h"] = true;
   filter["m"] = true;
   filter["delay"] = true;
   filter["cancelled"] = true;
+  filter["message"] = true;
+  filter["error"] = true;
 }
 
 bool parseResult(const JsonDocument& doc, Departure& out) {
@@ -90,7 +51,10 @@ bool parseResult(const JsonDocument& doc, Departure& out) {
     return true;
   }
   if (strcmp(status, "ok") != 0) {
-    Serial.printf("[transit] script status: %s\n", *status ? status : "missing");
+    String dump;
+    serializeJson(doc, dump);
+    LOG_PRINTF("[transit] script status: %s, body: %s\n", *status ? status : "missing",
+                  dump.c_str());
     return false;
   }
 
