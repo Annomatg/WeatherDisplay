@@ -14,6 +14,8 @@
 #include "frost_rule.h"
 #include "dwd_format.h"
 #include "dwd_render.h"
+#include "fuel_format.h"
+#include "fuel_render.h"
 #include "gif_encoder.h"
 #include "school_display.h"
 #include "weather_render.h"
@@ -124,6 +126,19 @@ void addDwd(std::vector<TestCase>& cases, const char* name, const char* severity
                    [item](GFXcanvas16& c, int phase) { dwd::render(c, item, phase); }});
 }
 
+// Builds the item like fuel::update does, from the raw prices.php e5 values.
+void addFuel(std::vector<TestCase>& cases, const char* name, float previous, float price,
+             bool open, int hour, int minute) {
+  fuel::Item item;
+  item.priceMilli = fuel::toMilli(price);
+  item.trend = fuel::trendOf(fuel::toMilli(previous), item.priceMilli);
+  item.open = open;
+  item.hour = hour;
+  item.minute = minute;
+  cases.push_back({std::string("fuel_") + name, fuel::FRAMES, fuel::FRAME_DELAY_CS,
+                   [item](GFXcanvas16& c, int phase) { fuel::render(c, item, phase); }});
+}
+
 std::vector<TestCase> buildCases() {
   std::vector<TestCase> cases;
 
@@ -207,6 +222,16 @@ std::vector<TestCase> buildCases() {
   addDwd(cases, "heat", "severe", 247, "HITZE", "2026-11-30T11:00:00+01:00",
          "2026-11-30T19:00:00+01:00", now);
   addDwd(cases, "unknown_code", "moderate", 999, "TEST", "", "", now);
+
+  // E5 prices, fetched hourly at an odd minute
+  addFuel(cases, "same", 1.809f, 1.809f, true, 14, 17);
+  addFuel(cases, "up", 1.749f, 1.809f, true, 15, 17);
+  addFuel(cases, "down", 1.869f, 1.759f, true, 16, 17);
+  addFuel(cases, "closed", 1.809f, 1.809f, false, 22, 17);
+  addFuel(cases, "first_fetch", 0.0f, 1.699f, true, 7, 3);
+  addFuel(cases, "digits_2_345", 2.345f, 2.345f, true, 8, 56);
+  addFuel(cases, "digits_1_067", 1.067f, 1.067f, true, 9, 41);
+  addFuel(cases, "invalid", 0.0f, 0.0f, true, -1, -1);
 
   return cases;
 }
