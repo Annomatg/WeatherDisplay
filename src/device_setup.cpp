@@ -22,7 +22,7 @@ volatile uint8_t lastType = 0;
 GFXcanvas16 panelCanvas(PANEL_WIDTH, PANEL_HEIGHT);
 
 void onNotify(NimBLERemoteCharacteristic*, uint8_t* data, size_t len, bool) {
-  Serial.print("Notify: ");
+  LOG_PRINT("Notify: ");
   for (size_t i = 0; i < len; i++) LOG_PRINTF("%02X ", data[i]);
   LOG_PRINTLN();
   if (len == 5 && data[0] == 0x05) {

@@ -45,7 +45,7 @@ bool apply() {
     if (entries[i].listed) list[count++] = entries[i].slot;
 
   // List slots
-  Serial.print("[program] slots:");
+  LOG_PRINT("[program] slots:");
   for (uint16_t i = 0; i < count; i++) LOG_PRINTF(" %u", list[i]);
   LOG_PRINTLN();
 
