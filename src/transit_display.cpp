@@ -9,6 +9,7 @@
 #include "transit_render.h"
 #include "http_json.h"
 #include "log.h"
+#include "secrets.h"
 
 namespace transit {
 
@@ -33,22 +34,43 @@ bool sameAsLast(int slot, const Departure& d) {
          l.plannedHour == d.plannedHour && l.plannedMinute == d.plannedMinute;
 }
 
+String urlEncode(const char* text) {
+  String out;
+  for (const uint8_t* p = (const uint8_t*)text; *p; p++) {
+    if (isalnum(*p) || *p == '-' || *p == '_' || *p == '.' || *p == '~') {
+      out += (char)*p;
+    } else {
+      char buf[4];
+      snprintf(buf, sizeof(buf), "%%%02X", *p);
+      out += buf;
+    }
+  }
+  return out;
+}
+
+// Start of the VRR query: 15 minutes before the target departure, as HHmm.
+String queryFrom(const Trip& trip) {
+  int minutes = trip.hour * 60 + trip.minute - 15;
+  if (minutes < 0) minutes = 0;
+  char buf[8];
+  snprintf(buf, sizeof(buf), "%02d%02d", minutes / 60, minutes % 60);
+  return String(buf);
+}
+
 bool fetch(const Trip& trip, Departure& out) {
-  String url = String("https://openservice.vrr.de/openservice/XML_DM_REQUEST?outputFormat=JSON"
-                      "&language=de&type_dm=stop&mode=direct&useRealtime=1&limit=20&name_dm=") +
-               trip.stopId;
+  String url = String(TRANSIT_URL) + "?token=" + urlEncode(TRANSIT_TOKEN) +
+               "&stop=" + urlEncode(trip.stopId) + "&line=" + urlEncode(trip.line) +
+               "&dir=" + urlEncode(trip.directionPart) + "&h=" + trip.hour +
+               "&m=" + trip.minute + "&from=" + queryFrom(trip);
 
   JsonDocument filter;
-  buildFilter(filter);
+  buildResultFilter(filter);
   JsonDocument doc;
   http_json::Options options;
   options.tag = "transit";
+  options.followRedirects = true;
   if (!http_json::request(url.c_str(), options, filter, doc)) return false;
-
-  Query query{trip.line, trip.directionPart, trip.hour, trip.minute};
-  out = parseDeparture(doc, query);
-  LOG_PRINTF("[transit] departures in response: %u\n", (unsigned)doc["departureList"].size());
-  return true;
+  return parseResult(doc, out);
 }
 
 }  // namespace
