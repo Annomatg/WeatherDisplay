@@ -140,8 +140,12 @@ void enterNight() {
   }
 }
 
-void leaveNight() {
-  if (!nightActive) return;
+bool leaveNight() {
+  if (!nightActive) return true;
+  if (!program::apply()) {  // restore the required slots, same as setup()
+    LOG_PRINTLN("[night] restoring program list failed, retrying");
+    return false;
+  }
   nightActive = false;
   uint32_t now = millis();
   for (Job& job : jobs) job.nextRun = now;  // refresh everything right away
@@ -154,6 +158,7 @@ void leaveNight() {
   fuel::invalidate();
 #endif
   LOG_PRINTLN("[night] wake up, refreshing all jobs");
+  return true;
 }
 
 #define CLEAR_PANEL_ON_BOOT 0   // nach einem Lauf wieder auf 0 setzen
@@ -205,7 +210,10 @@ void loop() {
     delay(NIGHT_POLL_MS);
     return;
   }
-  leaveNight();
+  if (!leaveNight()) {
+    delay(RETRY_INTERVAL_MS);
+    return;
+  }
 
   uint32_t now = millis();
   for (Job& job : jobs) {
