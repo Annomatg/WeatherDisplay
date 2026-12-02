@@ -18,7 +18,8 @@ bool hide(uint8_t slot);
 // Sends the current list to the panel.
 bool apply();
 
-// Marks all slots as not listed (call after panel::clearAll). Does not talk to the panel.
+// Restores the initial list state (required slots listed, optional hidden).
+// Call after panel::clearAll(). Does not talk to the panel; call apply() afterwards.
 void reset();
 
 }  // namespace program

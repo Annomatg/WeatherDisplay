@@ -76,7 +76,8 @@ bool hide(uint8_t slot) {
 }
 
 void reset() {
-  for (int i = 0; i < entryCount; i++) entries[i].listed = false;
+  // Same state as after add(): required slots listed, optional slots hidden.
+  for (int i = 0; i < entryCount; i++) entries[i].listed = !entries[i].optional;
 }
 
 }  // namespace program
