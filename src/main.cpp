@@ -16,6 +16,9 @@
 #include "dwd_display.h"
 #include "fuel_display.h"
 #include "log.h"
+#include "gif_upload.h"
+
+#include <vector>
 
 constexpr uint32_t WEATHER_INTERVAL_MS = 10UL * 60UL * 1000UL;
 constexpr uint32_t SCHOOL_INTERVAL_MS = 20UL * 60UL * 1000UL;
@@ -37,6 +40,7 @@ constexpr uint8_t SLOT_CALENDAR_LAST = 10;
 constexpr uint8_t SLOT_FROST = 12;
 constexpr uint8_t SLOT_DWD = 11;
 constexpr uint8_t SLOT_FUEL = 13;
+constexpr uint8_t SLOT_NIGHT = 14;  // black GIF shown at night
 
 untis::Account ronja("ronja", RONJA_HOST, RONJA_SCHOOL, RONJA_USER, RONJA_SECRET);
 #ifdef MADITA_USER
@@ -127,37 +131,40 @@ bool isNightTime() {
   return local.tm_hour >= NIGHT_START_HOUR || local.tm_hour < NIGHT_END_HOUR;
 }
 
+bool nightSlotReady = false;
+
+// Uploads a single black frame so the panel shows nothing instead of its idle text.
+bool uploadBlackSlot(uint8_t slot) {
+  const size_t pixels = device::PANEL_WIDTH * device::PANEL_HEIGHT;
+  std::vector<gif_upload::Frame> frames(1, gif_upload::Frame(pixels, 0));
+  std::vector<uint8_t> gif =
+      gif_upload::encode(frames, device::PANEL_WIDTH, device::PANEL_HEIGHT, 100);
+  if (gif.empty() || !device::connectPanel()) return false;
+  return gif_upload::upload(gif, slot);
+}
+
 void enterNight() {
   if (nightActive) return;
   if ((int32_t)(millis() - nightRetryAt) < 0) return;
-  if (panel::clearAll()) {
-    program::reset();
+  if (!nightSlotReady) nightSlotReady = uploadBlackSlot(SLOT_NIGHT);
+  const uint8_t list[] = {SLOT_NIGHT};
+  if (nightSlotReady && panel::setProgramList(list, 1)) {
     nightActive = true;
-    LOG_PRINTLN("[night] panel cleared");
   } else {
     nightRetryAt = millis() + RETRY_INTERVAL_MS;
-    LOG_PRINTLN("[night] clear failed, retrying");
+    LOG_PRINTLN("[night] going dark failed, retrying");
   }
 }
 
 bool leaveNight() {
   if (!nightActive) return true;
-  if (!program::apply()) {  // restore the required slots, same as setup()
+  if (!program::apply()) {  // slots are still on the panel, only the list changes
     LOG_PRINTLN("[night] restoring program list failed, retrying");
     return false;
   }
   nightActive = false;
   uint32_t now = millis();
-  for (Job& job : jobs) job.nextRun = now;  // refresh everything right away
-  transit::invalidate(SLOT_TRAIN);
-  school::invalidate();
-  bot::invalidate();
-  frost::invalidate();
-  dwd::invalidate();
-#ifdef TANKERKOENIG_API_KEY
-  fuel::invalidate();
-#endif
-  LOG_PRINTLN("[night] wake up, refreshing all jobs");
+  for (Job& job : jobs) job.nextRun = now;  // refresh content right away
   return true;
 }
 
