@@ -129,7 +129,7 @@ void drawInfo(GFXcanvas16& c, const Conditions& conditions, Page page) {
 
   char timeText[8];
   if (conditions.hour >= 0 && conditions.minute >= 0) {
-    snprintf(timeText, sizeof(timeText), "%02d:%02d", conditions.hour, conditions.minute);
+    snprintf(timeText, sizeof(timeText), "%02d:%02d", conditions.hour % 24, conditions.minute % 60);
   } else {
     snprintf(timeText, sizeof(timeText), "--:--");
   }

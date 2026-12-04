@@ -118,7 +118,7 @@ bool request(const char* url, const Options& options, const JsonDocument& filter
 
   bool chunked = http.header("Transfer-Encoding").indexOf("chunked") >= 0;
   int size = http.getSize();
-  uint32_t t0 = millis();
+  [[maybe_unused]] uint32_t t0 = millis();  // only read by logging, gone in retail
   DeserializationError err;
 
   const bool fitsInMemory =
