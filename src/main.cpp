@@ -215,6 +215,10 @@ void setup() {
 void loop() {
   if (isNightTime()) {
     enterNight();
+    if (nightActive) {  // panel shows the black slot, no radio needed until morning
+      device::disconnectPanel();
+      device::wifiOff();
+    }
     delay(NIGHT_POLL_MS);
     return;
   }

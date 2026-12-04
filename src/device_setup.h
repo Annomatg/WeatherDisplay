@@ -10,8 +10,10 @@ constexpr int PANEL_HEIGHT = 16;
 
 bool connectWifi(uint32_t timeoutMs = 20000);
 bool ensureWifi();
+void wifiOff();
 void initBluetooth();
 bool connectPanel();
+void disconnectPanel();
 
 bool writeRaw(const uint8_t* data, size_t len);
 void resetAck();

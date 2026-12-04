@@ -89,6 +89,12 @@ bool ensureWifi() {
   return connectWifi(15000);
 }
 
+void wifiOff() {
+  if (WiFi.getMode() == WIFI_OFF) return;
+  WiFi.disconnect(true);
+  WiFi.mode(WIFI_OFF);
+}
+
 void initBluetooth() {
 #ifdef NO_PANEL
   LOG_PRINTLN("NO_PANEL: BLE disabled");
@@ -146,6 +152,14 @@ bool connectPanel() {
   sendSimple({0x05, 0x00, 0x04, 0x01, 0x01});
   LOG_PRINTLN("Panel connected");
   return true;
+}
+
+void disconnectPanel() {
+#ifdef NO_PANEL
+  return;
+#endif
+  if (client && client->isConnected()) client->disconnect();
+  writeChar = nullptr;
 }
 
 bool writeRaw(const uint8_t* data, size_t len) {
