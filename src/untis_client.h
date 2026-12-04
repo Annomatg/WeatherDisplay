@@ -4,20 +4,12 @@
 
 namespace untis {
 
+// Host, school and credentials live in the Apps Script properties,
+// the ESP only knows the account name.
 struct Account {
-  const char* name;    // Preferences-Key-Praefix, max. 8 Zeichen
-  const char* host;    // z.B. "your-school.webuntis.com"
-  const char* school;  // Schulname laut WebUntis, z.B. "your-school"
-  const char* user;
-  const char* secret;  // Base32-Schluessel der Untis-Mobile-App
-  int elemId;
-  char elemType[12];
-  uint64_t masterTs;
+  const char* name;  // must match the property prefix, e.g. "ronja"
 
-  Account(const char* n, const char* h, const char* sc, const char* u, const char* s)
-      : name(n), host(h), school(sc), user(u), secret(s), elemId(0), masterTs(0) {
-    elemType[0] = 0;
-  }
+  explicit Account(const char* n) : name(n) {}
 };
 
 struct SchoolStart {
@@ -38,7 +30,7 @@ struct SchoolStart {
 
 bool timeValid();
 
-// true = Abfrage erfolgreich (out.valid == false: kein Unterricht im Zeitraum)
-bool nextSchoolStart(Account& account, SchoolStart& out, int maxDays = 10);
+// true = request succeeded (out.valid == false: no lessons in the range)
+bool nextSchoolStart(const Account& account, SchoolStart& out);
 
 }

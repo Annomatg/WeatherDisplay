@@ -42,9 +42,9 @@ constexpr uint8_t SLOT_DWD = 11;
 constexpr uint8_t SLOT_FUEL = 13;
 constexpr uint8_t SLOT_NIGHT = 14;  // black GIF shown at night
 
-untis::Account ronja("ronja", RONJA_HOST, RONJA_SCHOOL, RONJA_USER, RONJA_SECRET);
-#ifdef MADITA_USER
-untis::Account madita("madita", MADITA_HOST, MADITA_SCHOOL, MADITA_USER, MADITA_SECRET);
+untis::Account ronja("ronja");
+#ifdef UNTIS_MADITA
+untis::Account madita("madita");
 #endif
 
 bool runWeather() {
@@ -55,7 +55,7 @@ bool runRonja() {
   return school::update(ronja, 'R', school::COLOR_RONJA, SLOT_RONJA);
 }
 
-#ifdef MADITA_USER
+#ifdef UNTIS_MADITA
 bool runMadita() {
   return school::update(madita, 'M', school::COLOR_MADITA, SLOT_MADITA);
 }
@@ -96,7 +96,7 @@ Job jobs[] = {
     {"weather", WEATHER_INTERVAL_MS, 0, runWeather, SLOT_WEATHER, nullptr, nullptr},
     {"ronja", SCHOOL_INTERVAL_MS, 0, runRonja, SLOT_RONJA, nullptr, nullptr},
     {"train", TRANSIT_INTERVAL_MS, 0, runTrain, SLOT_TRAIN, trainActive, trainHidden},
-#ifdef MADITA_USER
+#ifdef UNTIS_MADITA
     {"madita", SCHOOL_INTERVAL_MS, 0, runMadita, SLOT_MADITA, nullptr, nullptr},
 #endif
     {"bot", BOT_INTERVAL_MS, 0, runBot, SLOT_BOT, nullptr, nullptr},
@@ -203,7 +203,7 @@ void setup() {
   program::add(SLOT_DWD, true);  // alerts right after the weather
   program::add(SLOT_FROST, true);  // garden frost right after the weather
   program::add(SLOT_RONJA, false);
-#ifdef MADITA_USER
+#ifdef UNTIS_MADITA
   program::add(SLOT_MADITA, false);
 #endif
   program::add(SLOT_TRAIN, true);

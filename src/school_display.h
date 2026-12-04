@@ -22,7 +22,7 @@ void render(GFXcanvas16& canvas, const untis::SchoolStart& info, char initial, u
 
 // Queries Untis, renders the GIF and uploads it to the slot.
 // Nothing is sent if the result is unchanged since the last upload.
-bool update(untis::Account& account, char initial, uint16_t color, uint8_t slot);
+bool update(const untis::Account& account, char initial, uint16_t color, uint8_t slot);
 
 // Forgets the last uploaded data so the next update uploads again (e.g. after panel clear).
 void invalidate();
