@@ -6,31 +6,6 @@
 #include "log.h"
 
 namespace transit {
-namespace {
-
-bool lineMatches(JsonObjectConst servingLine, const char* wanted) {
-  // The API writes "S 1" in "number" and "S1" in "symbol".
-  const char* keys[] = {"symbol", "number"};
-  for (const char* key : keys) {
-    const char* value = servingLine[key] | "";
-    size_t j = 0;
-    bool same = true;
-    for (size_t i = 0; value[i] && same; i++) {
-      if (value[i] == ' ') continue;
-      if (!wanted[j] || toupper(value[i]) != toupper(wanted[j])) same = false;
-      j++;
-    }
-    if (same && wanted[j] == '\0' && j > 0) return true;
-  }
-  return false;
-}
-
-bool directionMatches(JsonObjectConst servingLine, const char* part) {
-  if (!part || !*part) return true;
-  return strcasestr(servingLine["direction"] | "", part) != nullptr;
-}
-
-}  // namespace
 
 void buildResultFilter(JsonDocument& filter) {
   filter["status"] = true;

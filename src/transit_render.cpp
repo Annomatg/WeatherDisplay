@@ -52,7 +52,8 @@ void drawOk(GFXcanvas16& c, uint16_t color) {
 
 void drawDelay(GFXcanvas16& c, int minutes, uint16_t color) {
   char digits[4];
-  snprintf(digits, sizeof(digits), "%d", minutes > 99 ? 99 : minutes);
+  const int shown = minutes < 0 ? 0 : (minutes > 99 ? 99 : minutes);
+  snprintf(digits, sizeof(digits), "%d", shown);
   int count = 0;
   while (digits[count]) count++;
   int x = centeredX(count + 1);

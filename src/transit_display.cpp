@@ -52,8 +52,10 @@ String urlEncode(const char* text) {
 String queryFrom(const Trip& trip) {
   int minutes = trip.hour * 60 + trip.minute - 15;
   if (minutes < 0) minutes = 0;
+  const int hour = (minutes / 60) % 24;  // bounded ranges keep the buffer size provably enough
+  const int minute = minutes % 60;
   char buf[8];
-  snprintf(buf, sizeof(buf), "%02d%02d", minutes / 60, minutes % 60);
+  snprintf(buf, sizeof(buf), "%02d%02d", hour, minute);
   return String(buf);
 }
 
