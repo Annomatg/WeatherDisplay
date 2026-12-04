@@ -27,7 +27,7 @@ bool sameAsLast(int slot, const untis::SchoolStart& s) {
 
 }  // namespace
 
-bool update(untis::Account& account, char initial, uint16_t color, uint8_t slot) {
+bool update(const untis::Account& account, char initial, uint16_t color, uint8_t slot) {
   if (!untis::timeValid()) {
     LOG_PRINTLN("[school] time not synced yet");
     return false;
