@@ -24,8 +24,8 @@ constexpr uint32_t WEATHER_INTERVAL_MS = 10UL * 60UL * 1000UL;
 constexpr uint32_t SCHOOL_INTERVAL_MS = 20UL * 60UL * 1000UL;
 constexpr uint32_t RETRY_INTERVAL_MS = 30UL * 1000UL;
 constexpr uint32_t TRANSIT_INTERVAL_MS = 2UL * 60UL * 1000UL;
-constexpr uint32_t BOT_INTERVAL_MS = 30UL * 60UL * 1000UL;
-constexpr uint32_t CALENDAR_INTERVAL_MS = 30UL * 60UL * 1000UL;
+constexpr uint32_t BOT_INTERVAL_MS = 60UL * 60UL * 1000UL;
+constexpr uint32_t CALENDAR_INTERVAL_MS = 60UL * 60UL * 1000UL;
 constexpr uint32_t FROST_INTERVAL_MS = 60UL * 60UL * 1000UL;
 constexpr uint32_t DWD_INTERVAL_MS = 15UL * 60UL * 1000UL;
 
@@ -170,8 +170,12 @@ bool leaveNight() {
 
 #define CLEAR_PANEL_ON_BOOT 0   // nach einem Lauf wieder auf 0 setzen
 
+// Set to 0 if reconnecting before every job causes trouble
+#define WIFI_OFF_BETWEEN_JOBS 1
+
 void setup() {
   LOG_BEGIN(115200);
+  setCpuFrequencyMhz(80);  // lower clock runs cooler, WiFi and BLE still work
   #ifndef RETAIL_BUILD
   delay(3000);  // time to attach the monitor
   #endif
@@ -214,6 +218,10 @@ void setup() {
 void loop() {
   if (isNightTime()) {
     enterNight();
+    if (nightActive) {  // panel shows the black slot, no radio needed until morning
+      device::disconnectPanel();
+      device::wifiOff();
+    }
     delay(NIGHT_POLL_MS);
     return;
   }
@@ -241,6 +249,9 @@ void loop() {
     LOG_PRINTF("[job] %s start free=%u max=%u\n", job.name,
                   (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
     bool ok = device::ensureWifi() && job.run();
+#if WIFI_OFF_BETWEEN_JOBS
+    device::wifiOff();  // uploads already ran over BLE
+#endif
     LOG_PRINTF("[job] %s end free=%u max=%u\n", job.name,
                   (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
     if (ok && job.slot) ok = program::show(job.slot);

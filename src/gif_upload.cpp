@@ -3,6 +3,9 @@
 #include "device_setup.h"
 #include "log.h"
 
+// Set to 0 if a job ever needs WiFi after its upload
+#define WIFI_OFF_BEFORE_UPLOAD 1
+
 namespace gif_upload {
 
 namespace {
@@ -32,6 +35,9 @@ void put32(std::vector<uint8_t>& out, uint32_t value) {
 }  // namespace
 
 bool upload(const std::vector<uint8_t>& gif, uint8_t slot) {
+#if WIFI_OFF_BEFORE_UPLOAD
+  device::wifiOff();  // fetch is done, keep WiFi and BLE from transmitting together
+#endif
   uint32_t total = gif.size();
   uint32_t crc = crc32(gif.data(), total);
   size_t pos = 0;

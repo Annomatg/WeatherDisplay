@@ -59,7 +59,7 @@ bool sendSimple(std::initializer_list<uint8_t> bytes) {
 
 bool connectWifi(uint32_t timeoutMs) {
   WiFi.mode(WIFI_STA);
-  WiFi.setSleep(false);
+  WiFi.setSleep(WIFI_PS_MIN_MODEM);  // radio sleeps between beacons
   WiFi.setAutoReconnect(true);
 
   for (int attempt = 1; attempt <= 3; attempt++) {
@@ -87,6 +87,12 @@ bool ensureWifi() {
   if (WiFi.status() == WL_CONNECTED) return true;
   WiFi.disconnect();
   return connectWifi(15000);
+}
+
+void wifiOff() {
+  if (WiFi.getMode() == WIFI_OFF) return;
+  WiFi.disconnect(true);
+  WiFi.mode(WIFI_OFF);
 }
 
 void initBluetooth() {
@@ -146,6 +152,14 @@ bool connectPanel() {
   sendSimple({0x05, 0x00, 0x04, 0x01, 0x01});
   LOG_PRINTLN("Panel connected");
   return true;
+}
+
+void disconnectPanel() {
+#ifdef NO_PANEL
+  return;
+#endif
+  if (client && client->isConnected()) client->disconnect();
+  writeChar = nullptr;
 }
 
 bool writeRaw(const uint8_t* data, size_t len) {
