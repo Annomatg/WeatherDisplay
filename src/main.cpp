@@ -24,8 +24,8 @@ constexpr uint32_t WEATHER_INTERVAL_MS = 10UL * 60UL * 1000UL;
 constexpr uint32_t SCHOOL_INTERVAL_MS = 20UL * 60UL * 1000UL;
 constexpr uint32_t RETRY_INTERVAL_MS = 30UL * 1000UL;
 constexpr uint32_t TRANSIT_INTERVAL_MS = 2UL * 60UL * 1000UL;
-constexpr uint32_t BOT_INTERVAL_MS = 30UL * 60UL * 1000UL;
-constexpr uint32_t CALENDAR_INTERVAL_MS = 30UL * 60UL * 1000UL;
+constexpr uint32_t BOT_INTERVAL_MS = 60UL * 60UL * 1000UL;
+constexpr uint32_t CALENDAR_INTERVAL_MS = 60UL * 60UL * 1000UL;
 constexpr uint32_t FROST_INTERVAL_MS = 60UL * 60UL * 1000UL;
 constexpr uint32_t DWD_INTERVAL_MS = 15UL * 60UL * 1000UL;
 
