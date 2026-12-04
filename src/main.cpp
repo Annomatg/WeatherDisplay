@@ -170,6 +170,9 @@ bool leaveNight() {
 
 #define CLEAR_PANEL_ON_BOOT 0   // nach einem Lauf wieder auf 0 setzen
 
+// Set to 0 if reconnecting before every job causes trouble
+#define WIFI_OFF_BETWEEN_JOBS 1
+
 void setup() {
   LOG_BEGIN(115200);
   setCpuFrequencyMhz(80);  // lower clock runs cooler, WiFi and BLE still work
@@ -246,6 +249,9 @@ void loop() {
     LOG_PRINTF("[job] %s start free=%u max=%u\n", job.name,
                   (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
     bool ok = device::ensureWifi() && job.run();
+#if WIFI_OFF_BETWEEN_JOBS
+    device::wifiOff();  // uploads already ran over BLE
+#endif
     LOG_PRINTF("[job] %s end free=%u max=%u\n", job.name,
                   (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
     if (ok && job.slot) ok = program::show(job.slot);
