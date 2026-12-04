@@ -59,7 +59,7 @@ bool sendSimple(std::initializer_list<uint8_t> bytes) {
 
 bool connectWifi(uint32_t timeoutMs) {
   WiFi.mode(WIFI_STA);
-  WiFi.setSleep(false);
+  WiFi.setSleep(WIFI_PS_MIN_MODEM);  // radio sleeps between beacons
   WiFi.setAutoReconnect(true);
 
   for (int attempt = 1; attempt <= 3; attempt++) {
