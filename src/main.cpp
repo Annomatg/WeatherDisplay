@@ -172,6 +172,7 @@ bool leaveNight() {
 
 void setup() {
   LOG_BEGIN(115200);
+  setCpuFrequencyMhz(80);  // lower clock runs cooler, WiFi and BLE still work
   #ifndef RETAIL_BUILD
   delay(3000);  // time to attach the monitor
   #endif
