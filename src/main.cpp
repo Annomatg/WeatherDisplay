@@ -7,8 +7,6 @@
 #include "untis_client.h"
 #include "weather_display.h"
 #include "panel_commands.h"
-#include "transit_display.h"
-#include "transit_render.h"
 #include "program.h"
 #include "bot_display.h"
 #include "calendar_display.h"
@@ -23,7 +21,6 @@
 constexpr uint32_t WEATHER_INTERVAL_MS = 10UL * 60UL * 1000UL;
 constexpr uint32_t SCHOOL_INTERVAL_MS = 20UL * 60UL * 1000UL;
 constexpr uint32_t RETRY_INTERVAL_MS = 30UL * 1000UL;
-constexpr uint32_t TRANSIT_INTERVAL_MS = 2UL * 60UL * 1000UL;
 constexpr uint32_t BOT_INTERVAL_MS = 60UL * 60UL * 1000UL;
 constexpr uint32_t CALENDAR_INTERVAL_MS = 60UL * 60UL * 1000UL;
 constexpr uint32_t FROST_INTERVAL_MS = 60UL * 60UL * 1000UL;
@@ -33,7 +30,7 @@ constexpr uint8_t SLOT_WEATHER = 1;
 constexpr uint8_t SLOT_RONJA = 2;
 constexpr uint8_t SLOT_MADITA = 3;
 constexpr uint8_t SLOT_FORECAST = 4;
-constexpr uint8_t SLOT_TRAIN = 5;
+constexpr uint8_t SLOT_LEGACY_TRAIN = 5;  // former transit slot, deleted on boot
 constexpr uint8_t SLOT_BOT = 6;
 constexpr uint8_t SLOT_CALENDAR = 7;  // uses 7..10
 constexpr uint8_t SLOT_CALENDAR_LAST = 10;
@@ -61,11 +58,6 @@ bool runMadita() {
 }
 #endif
 
-const transit::Trip TRAIN_TRIP = {TRANSIT_STOP_MUELHEIM_HBF, "S1", "Solingen", 8, 45,
-                                  "S1", transit::COLOR_TRAIN, 7 * 60 + 30, 8 * 60 + 50};
-
-bool runTrain() { return transit::update(TRAIN_TRIP, SLOT_TRAIN); }
-
 bool runBot() { return bot::update(SLOT_BOT); }
 
 bool runCalendar() { return calendar::update(SLOT_CALENDAR); }
@@ -89,13 +81,9 @@ struct Job {
   uint32_t (*nextDelayMs)();  // optional (omitted = nullptr), replaces `interval` after success
 };
 
-bool trainActive() { return transit::isActive(TRAIN_TRIP); }
-void trainHidden() { transit::invalidate(SLOT_TRAIN); }
-
 Job jobs[] = {
     {"weather", WEATHER_INTERVAL_MS, 0, runWeather, SLOT_WEATHER, nullptr, nullptr},
     {"ronja", SCHOOL_INTERVAL_MS, 0, runRonja, SLOT_RONJA, nullptr, nullptr},
-    {"train", TRANSIT_INTERVAL_MS, 0, runTrain, SLOT_TRAIN, trainActive, trainHidden},
 #ifdef UNTIS_MADITA
     {"madita", SCHOOL_INTERVAL_MS, 0, runMadita, SLOT_MADITA, nullptr, nullptr},
 #endif
@@ -118,6 +106,18 @@ void syncTime() {
 
 constexpr int NIGHT_START_HOUR = 23;  // panel off from this hour (inclusive)
 constexpr int NIGHT_END_HOUR = 6;     // panel on again from this hour (inclusive)
+constexpr int RESTART_HOUR = 5;       // daily restart while the panel is dark
+constexpr uint32_t MIN_UPTIME_BEFORE_RESTART_MS = 2UL * 60UL * 60UL * 1000UL;
+
+// True once per night: in RESTART_HOUR and only after enough uptime,
+// so the restart cannot repeat within the same hour.
+bool isRestartTime() {
+  if (!untis::timeValid()) return false;
+  time_t t = time(nullptr);
+  struct tm local;
+  localtime_r(&t, &local);
+  return local.tm_hour == RESTART_HOUR && millis() > MIN_UPTIME_BEFORE_RESTART_MS;
+}
 constexpr uint32_t NIGHT_POLL_MS = 30UL * 1000UL;
 
 bool nightActive = false;
@@ -193,6 +193,7 @@ void setup() {
   }
   panel::deleteSlot(SLOT_FROST);
   panel::deleteSlot(SLOT_DWD);
+  panel::deleteSlot(SLOT_LEGACY_TRAIN);
 #ifdef TANKERKOENIG_API_KEY
   panel::deleteSlot(SLOT_FUEL);
   fuel::begin();
@@ -206,7 +207,6 @@ void setup() {
 #ifdef UNTIS_MADITA
   program::add(SLOT_MADITA, false);
 #endif
-  program::add(SLOT_TRAIN, true);
 #ifdef TANKERKOENIG_API_KEY
   program::add(SLOT_FUEL, true);
 #endif
@@ -221,6 +221,11 @@ void loop() {
     if (nightActive) {  // panel shows the black slot, no radio needed until morning
       device::disconnectPanel();
       device::wifiOff();
+      if (isRestartTime()) {
+        LOG_PRINTLN("[night] scheduled restart to defragment heap");
+        delay(200);
+        ESP.restart();  // fresh heap, setup() re-applies the program list
+      }
     }
     delay(NIGHT_POLL_MS);
     return;
